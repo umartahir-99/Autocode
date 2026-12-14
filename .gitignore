@@ -1,0 +1,32 @@
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+.npmrc
+
+# Package installs, builds and test output
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+.npm-cache/
+.taste-skill/
+
+# Generated projects and local data
+/workspace/generated/
+/AI/datasets/
+/AI/checkpoints/
+*.pt
+*.pth
+*.safetensors
+__pycache__/
+.venv/
+
+# Editor and OS metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,57 @@
+# Decision log
+
+Approvals apply only to the stated scope.
+
+## Phase 00 · 2026-12-12
+
+| ID | Proposal or requirement | Status and evidence | Scope or next decision |
+| --- | --- | --- | --- |
+| D01 | Discovery, architecture, design record, contracts, offline fixtures and verification | Approved by the user's “i approve” in response to the Phase 00 proposal | Documentation and offline examples only. Review of the resulting drafts remains pending. |
+| D02 | React web platform, Node.js, Express, MongoDB, REST and partner Python/PyTorch model | Required by Plan.md §§1–3 | Track A owns training and inference. No substitute model. No installations authorized. |
+| D03 | React Native for generated mobile apps | Selected in Plan.md §§1 and 5, confirmed by design.md | Preserve mobile in the contract discussion now. Toolchain selection and execution await Phase 12. No separate SRS or legacy Kotlin requirement found. Escalate any future discrepancy to the supervisor. |
+| D04 | Use the supplied light theme, Inter and green palette | Specified in design.md | Recorded in the [design system](design-system.md). Dark mode, remote assets and additional screens remain outside the approved work. |
+| D05 | First generated app is a per-user task manager with registration, login and task CRUD | Proposed for review | Confirm acceptance of the [architecture](architecture.md) and scope with the user. This example does not limit the final product. |
+| D06 | Train toward a specification and use deterministic templates | Unresolved pending Track A and supervisor | Review the [handoff](inference.md). If the model emits code, define a separate file manifest and validation strategy before implementation. |
+| D07 | Version 0.1-draft and example limits | Proposed, no partner agreement recorded | Agree on target, fields, error handling, mobile representation and examples before freezing v1. |
+| D08 | Single private repository, Vite, React Router, Tailwind, test tools and version pins | Proposed only | Review [workflow](git-workflow.md) and choose packages separately. No Git initialization, dependency changes or downloads. |
+| D09 | Hosting, database location, session mechanism, worker isolation and mobile toolchain | Open | No service, route binding, transport, endpoint, credential access or deployment approved. |
+| D10 | Phase 01 foundations | Awaiting Phase 00 review and separate approval | No implementation authorized by D01. |
+
+The supplied files are now named [Plan.md](Plan.md) and [design.md](design.md). The longer filename in the brief refers to the v1.1 plan with the React Native selection. The originals remain unchanged.
+
+## Phase 01 · 2026-12-12
+
+| ID | Proposal or requirement | Status and evidence | Scope or next decision |
+| --- | --- | --- | --- |
+| D11 | Start independent foundations | User instructed “startphase 1” following the Phase 01 proposal. Supersedes D10. | Proceed with independent offline work. No partner agreement or final architecture acceptance inferred. |
+| D12 | Separate `frontend/`, `backend/` and `AI/` folders | Explicit user request in the same message | Replaces the suggested folder names. Leave AI empty for Track A. Keep shared contracts and docs at the root. |
+| D13 | Install pinned packages from the local npm cache with install scripts disabled | Approved on 2026-12-12 by the user's reply to the Phase 01 dependency proposal | Local cache only, install scripts disabled. Versions in the Phase 01 report. No route, listener, downloads, remote assets, Git initialization or service authorized. |
+| D14 | Resolve the existing Vite dependency offline | Implementation detail within D13 | Pin Rolldown 1.2.12 within Vite's supported range because 1.2.13 required a missing cached type package. No direct version changes. |
+| D15 | Review Phase 01 and authorize Phase 02 | Awaiting user review | See [Phase 01 evidence](phase-01.md). No Phase 02 work or connections authorized. |
+
+## Workspace maintenance · 2026-12-12
+
+The user requested a single folder for all project Markdown and separate frontend and backend files. The [documentation index](README.md) lists the current paths. Reports now live directly in `docs/` as `phase-NN.md`. The two original briefs retain their original text. Dependencies, the installed design skill and Track A files stay in place. This housekeeping request does not authorize another phase or any connection.
+
+## Phase 02 · 2026-12-12
+
+| ID | Scope | Decision |
+| --- | --- | --- |
+| D16 | Offline React screens, local demo flows and frontend tests | User instructed “start the phase” following the [Phase 02 proposal](phase-01.md). No backend, inference or database work. |
+| D17 | React Router dependency, URL bindings and temporary preview listener | Router installation and bindings 1–8 await approval. The temporary listener was unnecessary and has not been started. |
+| D18 | Offline verification and interface review | Local state and file-based browser checks completed. See [Phase 02](phase-02.md). UI approval remains pending. |
+| D19 | Phase 02 frontend development command, 2026-12-12 | The reported missing script was in the frontend manifest. Use the existing Vite build watcher offline. HTTP and hot updates were proposed separately. See D20. |
+| D20 | Phase 02 local development server, 2026-12-12 | User replied “approve local host” to the HTTP proposal. Browser GETs to Vite at http://127.0.0.1:5173 only. Other local processes can read frontend assets without authentication. CORS, WebSocket and hot updates disabled. No backend proxy. Stop the server with Ctrl+C and use the offline watch command to return to file-based development. |
+| D21 | Phase 02 form revisions, 2026-12-14 | User requested three project inputs and clearer account forms. Removed guest access from those forms and kept a short demo warning. New projects use the existing successful task example. Failure and retry remain available in Field notes. The user reserved browser verification for manual review. |
+| D22 | Required interactive previews, 2026-12-14 | The user approved making web and mobile preview mandatory alongside code. Phase 02 uses local examples. Phase 08 prepares isolation, Phase 10 delivers live web preview, Phase 11 validates model-driven web previews and Phase 12 delivers interactive React Native preview. No execution, new connection, provider or dependency was authorized by this decision. |
+| D23 | Phase 02 stylesheet consolidation, 2026-12-14 | User requested shared styles in index.css and fewer stylesheets. Consolidated four source stylesheets into index.css and App.css. Existing React, React DOM and Vite installation verified offline. Browser review remains with the user. |
+| D24 | Phase 02 navigation, 2026-12-14 | Confirmed missing, running and failed project states with offline tests. The cached React Router package and eight hash bindings in the [Phase 02 proposal](phase-02.md) still await an explicit decision. No navigation package installed or URL connected. |
+| D25 | Phase 02 router and hash links, 2026-12-14 | The user replied “Approve” to the request for React Router and all eight routes, then asked for a terminal install. This supersedes the pending router decisions in D17 and D24. Installed react-router-dom 7.18.4 from the npm cache. Approved and implemented the eight [Phase 02 hash bindings](phase-02.md) for home, sign-in, sign-up, dashboard, projects, new project, progress and results. Only the requested screen and demo ID appear in generated fragments. No new network endpoint, backend, browser automation or service. |
+| D26 | Remove user-facing demo data, 2026-12-14 | The user accepted the cleanup recommendation and requested sequential integration testing. This supersedes D16, D21 and D22 for visible fixtures and simulated actions. Keep test fixtures isolated from the running app. Retain all eight routes and the results UI. Keep authentication, creation, generation and preview execution unavailable until their respective services are connected and verified. The final live preview requirement stands. No Phase 03 work authorized. |
+
+## Phase 03 · 2026-12-14
+
+| ID | Scope | Decision |
+| --- | --- | --- |
+| D27 | Phase 03 offline backend API, 2026-12-14 | User explicitly approved the Phase 03 proposal. Implemented in-memory auth, project CRUD, ownership checks and job state transitions. No MongoDB, frontend wiring, AI endpoint or external connection is included. |
+| D28 | Phase 03 offline verification and corrections | Within D27, restricted job transitions to the internal adapter, completed retries, scoped logs and manifests, and replaced earlier temporary loopback tests with stream-based tests. Salted scrypt and one-hour bearer tokens are offline test choices only. User review, production authentication and live connections remain separate decisions. |

@@ -1,0 +1,15 @@
+{
+  "files.exclude": {
+    "**/node_modules": true,
+    "frontend/dist": true,
+    "**/.vite": true,
+    "**/coverage": true,
+    ".agents": true,
+    "skills-lock.json": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json, eslint.config.js, vite.config.js, .prettierrc.json, .prettierignore"
+  }
+}

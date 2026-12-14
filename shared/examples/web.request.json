@@ -1,0 +1,6 @@
+{
+  "schema_version": "0.1-draft",
+  "requirements": "Build a task manager with registration, login and logout. Let each user create, list, view, edit, complete and delete only their own tasks. Require a nonblank title up to 120 characters.",
+  "platform": "web",
+  "stack": "mern"
+}

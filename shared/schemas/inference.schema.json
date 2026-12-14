@@ -1,0 +1,451 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AutoCode inference examples 0.1-draft",
+  "description": "For review only. Select the expected message definition and additionally check semantic constraints.",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/request"
+    },
+    {
+      "$ref": "#/definitions/success"
+    },
+    {
+      "$ref": "#/definitions/error"
+    }
+  ],
+  "definitions": {
+    "request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "0.1-draft"
+        },
+        "requirements": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "web",
+            "mobile"
+          ]
+        },
+        "stack": {
+          "type": "string",
+          "enum": [
+            "mern",
+            "react_native"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "requirements",
+        "platform",
+        "stack"
+      ],
+      "additionalProperties": false
+    },
+    "success": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "0.1-draft"
+        },
+        "status": {
+          "const": "success"
+        },
+        "specification": {
+          "$ref": "#/definitions/specification"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "minItems": 0,
+          "maxItems": 10,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "schema_version",
+        "status",
+        "specification",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "UNSUPPORTED_CAPABILITY",
+            "UNSUPPORTED_VERSION",
+            "INVALID_INPUT",
+            "INVALID_OUTPUT",
+            "TIMEOUT",
+            "UNAVAILABLE"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "specification": {
+      "type": "object",
+      "properties": {
+        "application_type": {
+          "const": "task_management"
+        },
+        "platform": {
+          "const": "web"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "registration",
+              "login",
+              "logout",
+              "task_crud"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "ui_components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/screen"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "database_schemas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/entity"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "api_specifications": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/operation"
+          },
+          "minItems": 8,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "authentication": {
+          "type": "object",
+          "properties": {
+            "methods": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "registration",
+                  "login",
+                  "logout"
+                ]
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "uniqueItems": true
+            },
+            "ownership": {
+              "const": "Task.ownerId"
+            }
+          },
+          "required": [
+            "methods",
+            "ownership"
+          ],
+          "additionalProperties": false
+        },
+        "validation_rules": {
+          "type": "object",
+          "properties": {
+            "trim_title": {
+              "const": true
+            },
+            "title_min_length": {
+              "const": 1
+            },
+            "title_max_length": {
+              "const": 120
+            }
+          },
+          "required": [
+            "trim_title",
+            "title_min_length",
+            "title_max_length"
+          ],
+          "additionalProperties": false
+        },
+        "test_expectations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "register",
+              "login",
+              "logout",
+              "create_task",
+              "list_tasks",
+              "read_task",
+              "edit_task",
+              "complete_task",
+              "delete_task",
+              "reject_empty_title",
+              "deny_cross_account"
+            ]
+          },
+          "minItems": 11,
+          "maxItems": 11,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "application_type",
+        "platform",
+        "features",
+        "ui_components",
+        "database_schemas",
+        "api_specifications",
+        "authentication",
+        "validation_rules",
+        "test_expectations"
+      ],
+      "additionalProperties": false
+    },
+    "screen": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "enum": [
+            "Register",
+            "Login",
+            "Tasks"
+          ]
+        },
+        "form_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "email",
+              "password",
+              "title",
+              "completed"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "register",
+              "login",
+              "logout",
+              "createTask",
+              "listTasks",
+              "readTask",
+              "updateTask",
+              "deleteTask"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "page",
+        "form_fields",
+        "bindings"
+      ],
+      "additionalProperties": false
+    },
+    "entity": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "enum": [
+            "User",
+            "Task"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/field"
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "entity",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": [
+            "email",
+            "ownerId",
+            "title",
+            "completed"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "reference",
+            "boolean"
+          ]
+        },
+        "required": {
+          "const": true
+        },
+        "unique": {
+          "const": true
+        },
+        "references": {
+          "const": "User"
+        },
+        "max_length": {
+          "const": 120
+        },
+        "default": {
+          "const": false
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "required"
+      ],
+      "additionalProperties": false
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "register",
+            "login",
+            "logout",
+            "createTask",
+            "listTasks",
+            "readTask",
+            "updateTask",
+            "deleteTask"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "enum": [
+            "/auth/register",
+            "/auth/login",
+            "/auth/logout",
+            "/tasks",
+            "/tasks/:id"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "email",
+              "password",
+              "title",
+              "completed"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "authorization": {
+          "type": "string",
+          "enum": [
+            "public",
+            "authenticated",
+            "owner"
+          ]
+        },
+        "output": {
+          "type": "string",
+          "enum": [
+            "user",
+            "session",
+            "none",
+            "task",
+            "task_list"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "path",
+        "inputs",
+        "authorization",
+        "output"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

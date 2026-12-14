@@ -1,0 +1,191 @@
+{
+  "schema_version": "0.1-draft",
+  "status": "success",
+  "specification": {
+    "application_type": "task_management",
+    "platform": "web",
+    "features": [
+      "registration",
+      "login",
+      "logout",
+      "task_crud"
+    ],
+    "ui_components": [
+      {
+        "page": "Register",
+        "form_fields": [
+          "email",
+          "password"
+        ],
+        "bindings": [
+          "register"
+        ]
+      },
+      {
+        "page": "Login",
+        "form_fields": [
+          "email",
+          "password"
+        ],
+        "bindings": [
+          "login"
+        ]
+      },
+      {
+        "page": "Tasks",
+        "form_fields": [
+          "title",
+          "completed"
+        ],
+        "bindings": [
+          "listTasks",
+          "createTask",
+          "readTask",
+          "updateTask",
+          "deleteTask",
+          "logout"
+        ]
+      }
+    ],
+    "database_schemas": [
+      {
+        "entity": "User",
+        "fields": [
+          {
+            "name": "email",
+            "type": "string",
+            "required": true,
+            "unique": true
+          }
+        ]
+      },
+      {
+        "entity": "Task",
+        "fields": [
+          {
+            "name": "ownerId",
+            "type": "reference",
+            "required": true,
+            "references": "User"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "max_length": 120
+          },
+          {
+            "name": "completed",
+            "type": "boolean",
+            "required": true,
+            "default": false
+          }
+        ]
+      }
+    ],
+    "api_specifications": [
+      {
+        "id": "register",
+        "method": "POST",
+        "path": "/auth/register",
+        "inputs": [
+          "email",
+          "password"
+        ],
+        "authorization": "public",
+        "output": "user"
+      },
+      {
+        "id": "login",
+        "method": "POST",
+        "path": "/auth/login",
+        "inputs": [
+          "email",
+          "password"
+        ],
+        "authorization": "public",
+        "output": "session"
+      },
+      {
+        "id": "logout",
+        "method": "POST",
+        "path": "/auth/logout",
+        "inputs": [],
+        "authorization": "authenticated",
+        "output": "none"
+      },
+      {
+        "id": "createTask",
+        "method": "POST",
+        "path": "/tasks",
+        "inputs": [
+          "title"
+        ],
+        "authorization": "owner",
+        "output": "task"
+      },
+      {
+        "id": "listTasks",
+        "method": "GET",
+        "path": "/tasks",
+        "inputs": [],
+        "authorization": "owner",
+        "output": "task_list"
+      },
+      {
+        "id": "readTask",
+        "method": "GET",
+        "path": "/tasks/:id",
+        "inputs": [],
+        "authorization": "owner",
+        "output": "task"
+      },
+      {
+        "id": "updateTask",
+        "method": "PATCH",
+        "path": "/tasks/:id",
+        "inputs": [
+          "title",
+          "completed"
+        ],
+        "authorization": "owner",
+        "output": "task"
+      },
+      {
+        "id": "deleteTask",
+        "method": "DELETE",
+        "path": "/tasks/:id",
+        "inputs": [],
+        "authorization": "owner",
+        "output": "none"
+      }
+    ],
+    "authentication": {
+      "methods": [
+        "registration",
+        "login",
+        "logout"
+      ],
+      "ownership": "Task.ownerId"
+    },
+    "validation_rules": {
+      "trim_title": true,
+      "title_min_length": 1,
+      "title_max_length": 120
+    },
+    "test_expectations": [
+      "register",
+      "login",
+      "logout",
+      "create_task",
+      "list_tasks",
+      "read_task",
+      "edit_task",
+      "complete_task",
+      "delete_task",
+      "reject_empty_title",
+      "deny_cross_account"
+    ]
+  },
+  "warnings": []
+}
