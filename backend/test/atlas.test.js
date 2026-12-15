@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { URL } from 'node:url'
 import mongoose from 'mongoose'
 import { atlasOptions, safeMessage } from '../src/atlas.js'
 import { modelsFor } from '../src/models.js'
@@ -8,7 +9,12 @@ import { createMongoStore } from '../src/mongo-store.js'
 import { createMemoryStore } from '../src/store.js'
 
 test('Atlas configuration fixes the database, enforces TLS and rejects unsafe overrides', () => {
-  const uri = 'mongodb+srv://example:encoded%40value@cluster.example.mongodb.net/'
+  // Exercise credential encoding without storing a credential-bearing URI in source.
+  const fixture = new URL('mongodb+srv://cluster.example.mongodb.net/')
+  fixture.username = 'example'
+  fixture.password = 'encoded@value'
+  const uri = fixture.href
+  assert.equal(fixture.password, 'encoded%40value')
   assert.equal(
     atlasOptions(uri + '?retryWrites=true&w=majority&appName=AutoCode', 'development').dbName,
     'autocode_dev',

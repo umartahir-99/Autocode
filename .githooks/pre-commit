@@ -1,0 +1,19 @@
+#!/bin/sh
+# Check the Git index, including files added with git add --force.
+set -eu
+
+env_files=$(git ls-files -- ':(glob)**/.env' ':(glob)**/.env.*' ':(exclude,glob)**/.env.example')
+if [ -n "$env_files" ]; then
+  printf 'Refusing to commit local environment files:\n%s\n' "$env_files" >&2
+  exit 1
+fi
+
+# Print only filenames. Never echo matched lines containing credentials.
+if git grep --cached -ilE 'mongodb(\+srv)?://[^/@[:space:]]+:[^/@[:space:]]+@' --; then
+  echo 'Remove MongoDB credentials from the files above. Use backend/.env locally.' >&2
+  exit 1
+else
+  status=$?
+  # git grep returns 1 for no matches and a higher status for an error.
+  if [ "$status" -ne 1 ]; then exit "$status"; fi
+fi
