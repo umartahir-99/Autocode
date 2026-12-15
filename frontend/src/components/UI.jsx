@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { pages } from '../routes.js'
+
 const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   upRight: 'M5 19 19 5M6 5h13v13',
@@ -35,14 +38,16 @@ export function Icon({ name, size = 20 }) {
   )
 }
 export function Brand({ onClick }) {
+  const Element = onClick ? 'button' : Link
+  const props = onClick ? { onClick } : { to: pages.home.path }
   return (
-    <button className="brand" onClick={onClick} aria-label="AutoCode home">
+    <Element className="brand" {...props} aria-label="AutoCode home">
       <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
         <rect width="36" height="36" rx="10" fill="var(--ink)" />
         <path d="m7 26 9-17h5L12 26zM20 19l3-5 6 12h-6z" fill="var(--lime)" />
       </svg>
       AutoCode
-    </button>
+    </Element>
   )
 }
 export function StatusIcon({ status, size = 15 }) {
@@ -84,4 +89,32 @@ export function Empty({ title, children, page = false }) {
       {children}
     </section>
   )
+}
+
+export function showErrors(errors, setErrors) {
+  setErrors(errors)
+  const [first] = Object.keys(errors)
+  if (first) document.getElementById(first)?.focus()
+  return Boolean(first)
+}
+
+export function ProjectHeading({ project }) {
+  return (
+    <div className="project-head">
+      <Link className="plain" to={pages.projects.path}>
+        <Icon name="back" size={16} />
+        My projects
+      </Link>
+      <h1 tabIndex={-1}>{project.name}</h1>
+      <p>{project.platform}</p>
+      <details>
+        <summary>Requirements</summary>
+        <p>{project.requirements}</p>
+      </details>
+    </div>
+  )
+}
+
+export function RunLog({ lines = [] }) {
+  return lines.length ? <pre tabIndex={0}>{lines.join('\n')}</pre> : <p>No logs available.</p>
 }

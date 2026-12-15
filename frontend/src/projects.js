@@ -14,9 +14,12 @@ export function validateProject(project) {
 export function validateAccess(values, register) {
   const errors = {}
   if (register && !values.name.trim()) errors.name = 'Enter a display name.'
+  else if (register && values.name.trim().length > 80) errors.name = 'Use up to 80 characters.'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
     errors.email = 'Enter a valid email address.'
-  if (values.password.length < 8) errors.password = 'Use at least 8 characters.'
+  else if (values.email.trim().length > 254) errors.email = 'Use up to 254 characters.'
+  if (!values.password.trim() || values.password.length < 8 || values.password.length > 256)
+    errors.password = 'Use 8 to 256 characters with at least one non-space character.'
   return errors
 }
 export function listProjects(projects, query, filter, oldest = false) {

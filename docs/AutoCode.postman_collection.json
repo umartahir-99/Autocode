@@ -1,0 +1,57 @@
+{
+  "info": {
+    "name": "AutoCode · Phase 5.1",
+    "description": "Read-only checks for the local Atlas-backed API. Start npm run dev from backend first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/api/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Health', function () {",
+              "  pm.response.to.have.status(200)",
+              "  const body = pm.response.json()",
+              "  pm.expect(body).to.eql({ status: 'ok' })",
+              "})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects require authentication",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/api/projects"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Projects require authentication', function () {",
+              "  pm.response.to.have.status(401)",
+              "  const body = pm.response.json()",
+              "  pm.expect(body.error.code).to.equal('UNAUTHORIZED')",
+              "  pm.expect(body.error.request_id).to.equal(pm.response.headers.get('X-Request-Id'))",
+              "})"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

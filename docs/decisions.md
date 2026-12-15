@@ -55,3 +55,20 @@ The user requested a single folder for all project Markdown and separate fronten
 | --- | --- | --- |
 | D27 | Phase 03 offline backend API, 2026-12-14 | User explicitly approved the Phase 03 proposal. Implemented in-memory auth, project CRUD, ownership checks and job state transitions. No MongoDB, frontend wiring, AI endpoint or external connection is included. |
 | D28 | Phase 03 offline verification and corrections | Within D27, restricted job transitions to the internal adapter, completed retries, scoped logs and manifests, and replaced earlier temporary loopback tests with stream-based tests. Salted scrypt and one-hour bearer tokens are offline test choices only. User review, production authentication and live connections remain separate decisions. |
+
+## Phase 04 · 2026-12-15
+
+| ID | Scope | Decision |
+| --- | --- | --- |
+| D29 | Phase 04, Mongoose 9.13.5 installation and Atlas access | The user replied “approve” to all three actions. Backend-only Atlas connection via MONGODB_URI in the ignored backend environment file. Development uses autocode_dev. Synthetic data and scoped cleanup use autocode_test. No frontend wiring, browser access, HTTP listener or Phase 05 approval. |
+
+## Phase 05 · 2026-12-15
+
+| ID | Scope | Decision |
+| --- | --- | --- |
+| D30 | Step 5.1 local backend | The user requested “start phase 5” after the proposal for the Express listener on 127.0.0.1 port 5000. Use the existing Atlas development connection, enable backend startup and graceful shutdown, and provide Postman checks. The frontend stays separate. The user controls browser and Postman review. |
+| D31 | Step 5.2 workspace health check | The user wrote “i approve 5.2”. In development, React may request GET /api/health on 127.0.0.1 port 5173. Vite forwards only that GET to 127.0.0.1 port 5000. No cookies, authorization, body, CORS changes or additional packages. Keep offline builds independent. Other routes and browser operation remain outside this approval. |
+| D32 | Step 5.3 development registration | The user replied “i approve” to registration as proposed in the Phase 05 report. Allow POST /api/auth/register from 127.0.0.1 port 5173 through Vite to port 5000 with name, email and password. Discard the session token at Vite. Keep CORS disabled, omit cookies and authorization and leave the offline form disabled. Use in-memory tests. The user controls browser checks and live test account creation. |
+| D33 | Step 5.4a development sign-in | The user replied “i approve” when asked about both 5.4a and 5.4b. Allow POST /api/auth/login from 127.0.0.1 port 5173 via Vite to port 5000 with email and password. Return public identity and a one-hour token. Use React memory only and clear on refresh or expiry. No cookies, CORS changes, session restoration or route protection. |
+| D34 | Step 5.4b development logout | The same approval covers POST /api/auth/logout via that proxy with the current bearer token and no body. Clear local state even if the server cannot confirm revocation, and warn on failure. Browser and Atlas account checks remain with the user. |
+| D35 | Page organization before step 5.5 | The user requested separate pages for users and developers. Split the eight existing screens and the unavailable state into named React modules. Keep the existing hash addresses, shared CSS, offline behavior and connection approvals. Step 5.5 remains pending. |

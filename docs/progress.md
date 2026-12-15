@@ -1,12 +1,14 @@
 # AutoCode progress
 
-Updated 2026-12-14 · Track B · [Implementation plan](Plan.md) · [Decisions](decisions.md)
+Updated 2026-12-15 · Track B · [Implementation plan](Plan.md) · [Decisions](decisions.md)
 
-**Phase 03 is READY FOR REVIEW.** Phase 02 remains ready for review, and the offline backend API now passes its in-process verification. The frontend remains disconnected until Phase 05. See [Phase 02](phase-02.md) and [Phase 03](phase-03.md).
+**[Phase 05](phase-05.md) is IN PROGRESS.** Steps 5.1–5.3 cover the local API, workspace health and development registration. The user verified successful registration, account persistence and a hashed password in [MongoDB Atlas](phase-04.md). The [file preview](phase-02.md) stays offline.
 
 Phase 00 remains open for architecture review and Track A agreement. The decision on model output remains unresolved.
 
-MongoDB persistence and frontend integration remain separate approval gates.
+Step 5.4 adds sign-in and logout with a one-hour session held in React memory. The in-memory checks passed. Restart the older Vite process before manual review. Step 5.5 route protection awaits approval.
+
+The [website page map](README.md#website-pages) lists the eight screens and their fallback. Each now has a separate React file under D35. See D29–D34 for Atlas access, the local API, health, registration, sign-in and logout.
 
 ## Review path
 
@@ -20,8 +22,8 @@ MongoDB persistence and frontend integration remain separate approval gates.
 | 01 | Independent project foundations | READY FOR REVIEW |
 | 02 | Offline frontend experience | READY FOR REVIEW |
 | 03 | Offline backend domain and REST API | READY FOR REVIEW |
-| 04 | MongoDB persistence | NOT STARTED |
-| 05 | Frontend and backend integration | NOT STARTED |
+| 04 | MongoDB persistence | READY FOR REVIEW |
+| 05 | Frontend and backend integration | IN PROGRESS |
 | 06 | Mock AI and specification validation | NOT STARTED |
 | 07 | MERN application generation | NOT STARTED |
 | 08 | Isolated build and test engine and preview isolation | NOT STARTED |

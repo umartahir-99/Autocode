@@ -36,7 +36,8 @@ textarea {
   font: inherit;
   color: inherit;
 }
-button {
+button,
+a:where(.btn, .plain, .square, .project-name) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -139,7 +140,7 @@ small {
   border-radius: 999px;
   font-weight: 650;
 }
-.btn:enabled:hover {
+.btn:not(:disabled):hover {
   transform: translateY(-2px);
 }
 .btn:active {
@@ -149,7 +150,7 @@ small {
   background: var(--ink);
   color: white;
 }
-.dark:enabled:hover {
+.dark:not(:disabled):hover {
   background: #2a5116;
 }
 .light {

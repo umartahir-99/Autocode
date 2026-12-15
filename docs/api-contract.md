@@ -1,8 +1,17 @@
 # Platform REST contract for review
 
-**Phase 03 offline API.** Express handles the operations below in memory. Events and downloads remain proposals. There is no network listener, browser transport or database. The [model handoff](inference.md) and generated task APIs are separate contracts.
+**Phase 5.4 local API.** Express serves the operations below at `http://127.0.0.1:5000/api` using Atlas database `autocode_dev`. Offline tests use the in-memory store. Events and downloads remain proposals. See the [Postman and workspace checks](phase-05.md). The [model handoff](inference.md) and generated task APIs are separate contracts.
 
-## In-process conventions
+## Vite development routes
+
+The development proxy at `http://127.0.0.1:5173` sends fresh requests to the same paths on port 5000. It omits cookies, forwards authorization only for logout, rejects redirects, sets `Cache-Control: no-store` and keeps CORS disabled. All three POST routes require the exact local development host and origin. The proxy returns minimal responses without Express request IDs. The operations table below describes direct Express responses.
+
+- GET `/api/health` takes no body. Expect 200 with `{"status":"ok"}` or 503. Health describes API availability at the last check. It does not ping MongoDB.
+- POST `/api/auth/register` requires the exact development origin, `application/json` and a declared body size up to 8 KiB. Send only name, email and password. The proxy discards the token and user details. Expect 201 with `{"created":true}`, 409 for an existing email, 400 for invalid input or 503 when the result cannot be confirmed. No automatic retries.
+- POST `/api/auth/login` accepts only email and password as JSON up to 8 KiB. Expect 200 with `data.user` containing id, email and name, plus `data.token`. Invalid credentials return 401. The token stays in React memory and expires within one hour.
+- POST `/api/auth/logout` accepts a bearer token in the Authorization header with no body. Expect 204 after revocation or 401 for an invalid or expired session. If the request fails, the app clears its local session and warns the user. No automatic session restoration or `/api/auth/me` request is enabled.
+
+## API conventions
 
 - The server assigns `X-Request-Id` before parsing JSON. Responses use `{data}` except for health and 204. Errors use `{error: {code, message, request_id}}`. Keep messages safe for display. Never return password hashes, raw exceptions, source paths on the host or tokens in logs.
 - Authenticate all project and job operations. Resolve their owner server-side, including for nested files and retries. Return 401 for missing authentication and 404 for absent or inaccessible resources. Use 400 for malformed requests, 409 for conflicts and 422 for unsupported input.
@@ -15,7 +24,7 @@
 | --- | --- | --- |
 | GET `/api/health` | None | 200 minimal service status, no infrastructure details |
 | POST `/api/auth/register` | name, email, password | 201 public user and temporary test token |
-| POST `/api/auth/login` | email, password | 200 public user and temporary test token. Browser transport undecided. |
+| POST `/api/auth/login` | email, password | 200 public user and one-hour bearer token |
 | POST `/api/auth/logout` | Current session | 204 after invalidation |
 | GET `/api/auth/me` | Current session | 200 current public user |
 | POST `/api/projects` | name, requirements, platform | 201 project with server-assigned id and revision |

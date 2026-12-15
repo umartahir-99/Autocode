@@ -520,6 +520,8 @@ aside nav a[aria-current],
 }
 .topbar {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
   align-items: center;
   justify-content: space-between;
   min-height: 76px;
@@ -527,6 +529,17 @@ aside nav a[aria-current],
   border-bottom: 1px solid var(--line);
   padding-inline: clamp(20px, 4vw, 60px);
   font-size: 14px;
+}
+.api-status,
+.api-status span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.api-status {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 13px;
 }
 .content {
   max-width: 1280px;
@@ -848,6 +861,12 @@ progress {
   padding-block: 12px;
 }
 @media (max-width: 600px) {
+  .api-status {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+  }
   .result-tabs button {
     padding: 0 3px;
     flex: 1;

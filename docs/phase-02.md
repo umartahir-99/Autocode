@@ -6,7 +6,7 @@
 
 [D26](decisions.md) supersedes the earlier interactive demo. The dashboard and project list start empty. Sign-in and registration cannot collect credentials. Users can fill out the New project form, but saving is disabled and unsaved text is discarded when leaving. All eight routes remain available. A link to an absent project returns a recovery screen. Progress and the Preview, Code, Logs and Tests panels use supplied data or show empty states.
 
-Removed the demo simulator and its test-only folder. Offline tests now supply data directly to the screens. The preview lives with the results tabs in `frontend/src/pages/Run.jsx`. Dashboard counts use a single pass, and the table reuses one date formatter.
+Removed the demo simulator and its test-only folder. Offline tests now supply data directly to the screens. The preview lives with the results tabs in [Results.jsx](../frontend/src/pages/Results.jsx). Dashboard counts use a single pass, and the table reuses one date formatter.
 
 | Offline check | Expected | Observed | Result |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ The D20 check verified one loopback listener on 127.0.0.1 port 5173, an HTTP 200
 
 Under [D22 and D23](decisions.md), completed projects now open on **Preview**. This offline example supports adding, checking, removing and resetting list items. **Code** retains the read-only files, **Logs** shows the same simulated events as progress and **Tests** explains the eight fictional checks. These tabs remain mounted so that changing tabs keeps preview edits and file selection. Leaving the results screen resets the example. The task list, notes and books are sample data. The mobile view is a phone-shaped illustration. No generated app runs in Phase 02.
 
-Added [Preview.jsx](../frontend/src/components/Preview.jsx). Updated App, Landing, Run, shared UI, project fixtures, the HTML entry, main.jsx and all three frontend test files. Consolidated shell.css, styles.css, landing.css and workspace.css into [index.css](../frontend/src/index.css) for shared styling and [App.css](../frontend/src/App.css) for screen layouts. Updated the plan, design brief, architecture, design system, threat model, README, decisions and progress. No added dependency, connection, backend or AI change.
+Added `Preview.jsx`. The preview now lives in [Results.jsx](../frontend/src/pages/Results.jsx). Updated App, Landing, Run, shared UI, project fixtures, the HTML entry, main.jsx and all three frontend test files. Consolidated shell.css, styles.css, landing.css and workspace.css into [index.css](../frontend/src/index.css) for shared styling and [App.css](../frontend/src/App.css) for screen layouts. Updated the plan, design brief, architecture, design system, threat model, README, decisions and progress. No added dependency, connection, backend or AI change.
 
 | Check from frontend | Expected | Observed | Result |
 | --- | --- | --- | --- |
@@ -72,8 +72,8 @@ The frontend changes cover `src/pages/Forms.jsx`, `src/App.jsx`, `src/workspace.
 
 ## Implementation and files
 
-- Updated `frontend/index.html`, `frontend/eslint.config.js`, `frontend/src/main.jsx`, [App.jsx](../frontend/src/App.jsx) and `frontend/src/shell.css`. Added `frontend/src/landing.css`, `frontend/src/workspace.css`, [shared UI](../frontend/src/components/UI.jsx) and [offline examples and rules](../frontend/src/fixtures/projects.js).
-- Added [Landing](../frontend/src/pages/Landing.jsx) with a selectable requirement, specification illustration and code sample, [Forms](../frontend/src/pages/Forms.jsx) with mock sign-in, registration and project creation, [Projects](../frontend/src/pages/Projects.jsx) with dashboard counts, filterable projects and deletion confirmation, and [Run](../frontend/src/pages/Run.jsx) with progress, logs, recovery and read-only files.
+- Updated `frontend/index.html`, `frontend/eslint.config.js`, `frontend/src/main.jsx`, [App.jsx](../frontend/src/App.jsx) and `frontend/src/shell.css`. Added `frontend/src/landing.css`, `frontend/src/workspace.css`, [shared UI](../frontend/src/components/UI.jsx) and offline examples in `src/fixtures/projects.js`. D26 later removed the examples.
+- Added [Landing](../frontend/src/pages/Home.jsx) with a selectable requirement, specification illustration and code sample, [Forms](README.md#website-pages) with mock sign-in, registration and project creation, [Projects](../frontend/src/pages/Projects.jsx) with dashboard counts, filterable projects and deletion confirmation, and [Run](../frontend/src/pages/Results.jsx) with progress, logs, recovery and read-only files.
 - Updated `frontend/test/react.test.js` and `frontend/test/shell.test.js`. Added `frontend/test/projects.test.js`. Updated [progress](progress.md), [decisions](decisions.md) and [README](README.md). Added this report and screenshots in `docs/evidence/`. Removed no source files.
 - The demo uses existing React, CSS, Tailwind and local vector artwork. Inter falls back to a system font when absent. The user's brief takes precedence over marketing templates, external assets and animations. The original inspiration screenshots were unavailable.
 

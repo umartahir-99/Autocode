@@ -1,31 +1,24 @@
-import { useEffect, useRef } from 'react'
-import { generatePath, matchRoutes, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Brand, Empty, Icon } from './components/UI.jsx'
-import Landing from './pages/Landing.jsx'
+import { useEffect, useRef, useState } from 'react'
+import { matchRoutes, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { signOut } from './api.js'
+import { pages, routes } from './routes.js'
+import Workspace from './components/Workspace.jsx'
+import Home from './pages/Home.jsx'
+import Login from './pages/Login.jsx'
+import Register from './pages/Register.jsx'
+import Dashboard from './pages/Dashboard.jsx'
 import Projects from './pages/Projects.jsx'
-import { Access, Generator } from './pages/Forms.jsx'
-import { RunView } from './pages/Run.jsx'
-
-const pages = {
-  home: { path: '/', title: 'AutoCode' },
-  login: { path: '/login', title: 'Sign in' },
-  register: { path: '/register', title: 'Sign up' },
-  dashboard: { path: '/dashboard', title: 'Dashboard', icon: 'dashboard' },
-  new: { path: '/new', title: 'New project', icon: 'plus' },
-  projects: { path: '/projects', title: 'My projects', icon: 'folder' },
-  progress: { path: '/progress/:id', title: 'Generation progress' },
-  result: { path: '/result/:id', title: 'Project results' },
-}
-const routes = Object.entries(pages).map(([id, { path }]) => ({ id, path }))
-const menu = Object.values(pages).filter((page) => page.icon)
-
-export function pagePath(page, id) {
-  return generatePath(pages[page].path, { id })
-}
+import NewProject from './pages/NewProject.jsx'
+import Progress from './pages/Progress.jsx'
+import Results from './pages/Results.jsx'
+import NotFound from './pages/NotFound.jsx'
 
 export default function App({ projects = [] }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const [session, setSession] = useState(null)
+  const [signingOut, setSigningOut] = useState(false)
+  const [notice, setNotice] = useState('')
   const match = matchRoutes(routes, location)?.[0]
   const page = match?.route.id ?? 'missing'
   const id = match?.params.id
@@ -33,12 +26,9 @@ export default function App({ projects = [] }) {
   const first = useRef(true)
   const project = id ? projects.find((p) => p.id === id) : undefined
   const runPage = page === 'progress' || page === 'result'
+  const screen = page === 'result' && project && project.status !== 'Completed' ? 'progress' : page
   const title =
-    runPage && !project
-      ? 'Project unavailable'
-      : page === 'result' && project.status !== 'Completed'
-        ? pages.progress.title
-        : (pages[page]?.title ?? 'Page unavailable')
+    runPage && !project ? 'Project unavailable' : (pages[screen]?.title ?? 'Page unavailable')
   useEffect(() => {
     document.title = page === 'home' ? 'AutoCode · Application generator' : title + ' · AutoCode'
     if (first.current) {
@@ -48,57 +38,68 @@ export default function App({ projects = [] }) {
     window.scrollTo(0, 0)
     main.current?.querySelector('h1')?.focus({ preventScroll: true })
   }, [page, id, title])
-  function go(destination, projectId) {
-    navigate(pagePath(destination, projectId))
+  useEffect(() => {
+    if (!session || signingOut) return
+    function expire() {
+      if (Date.now() < session.expiresAt) return
+      setSession(null)
+      setNotice('expired')
+      navigate(pages.login.path, { replace: true })
+    }
+    const timer = window.setTimeout(expire, Math.max(0, session.expiresAt - Date.now()))
+    window.addEventListener('focus', expire)
+    document.addEventListener('visibilitychange', expire)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', expire)
+      document.removeEventListener('visibilitychange', expire)
+    }
+  }, [session, signingOut, navigate])
+
+  function startSession(account) {
+    setNotice('')
+    setSession(account)
+    navigate(pages.dashboard.path, { replace: true })
   }
-  let content
-  if (page === 'missing') {
-    content = (
+  async function endSession() {
+    if (!session || signingOut) return
+    setSigningOut(true)
+    const result = await signOut(session.token)
+    setSession(null)
+    setSigningOut(false)
+    setNotice(result)
+    navigate(pages.login.path, { replace: true })
+  }
+
+  const screens = {
+    home: <Home signedIn={!!session} />,
+    login: <Login notice={notice} onSignedIn={startSession} />,
+    register: <Register />,
+    dashboard: <Dashboard projects={projects} />,
+    new: <NewProject />,
+    projects: <Projects projects={projects} />,
+    progress: <Progress key={id} project={project} />,
+    result: <Results key={id} project={project} />,
+    missing: (
       <main>
-        <Empty page title={title}>
-          <button
-            className="btn light"
-            onClick={() => navigate(pages.home.path, { replace: true })}
-          >
-            Back to home
-          </button>
-        </Empty>
+        <NotFound />
       </main>
-    )
-  } else if (page === 'home') content = <Landing go={go} />
-  else if (page === 'login' || page === 'register')
-    content = <Access key={page} register={page === 'register'} go={go} />
-  else {
-    let screen
-    if (page === 'dashboard' || page === 'projects')
-      screen = <Projects key={page} go={go} projects={projects} dashboard={page === 'dashboard'} />
-    else if (page === 'new') screen = <Generator />
-    else screen = <RunView key={id} page={page} project={project} go={go} />
+    ),
+  }
+
+  let content = screens[screen]
+  if (session && (page === 'login' || page === 'register')) {
+    content = <Navigate to={pages.dashboard.path} replace />
+  } else if (pages[page]?.workspace) {
     content = (
-      <div className="app-layout">
-        <aside>
-          <Brand onClick={() => go('home')} />
-          <nav aria-label="Workspace">
-            {menu.map(({ path, icon, title }) => (
-              <NavLink key={path} to={path} end>
-                <Icon name={icon} />
-                {title}
-              </NavLink>
-            ))}
-          </nav>
-        </aside>
-        <div className="work">
-          <header className="topbar">
-            <strong>{runPage ? title : 'Workspace'}</strong>
-            <button className="plain" onClick={() => go('login')}>
-              Sign in <Icon name="upRight" size={16} />
-            </button>
-          </header>
-          <main id="workspace" className="content">
-            {screen}
-          </main>
-        </div>
-      </div>
+      <Workspace
+        title={runPage ? title : undefined}
+        user={session?.user}
+        signingOut={signingOut}
+        onSignOut={import.meta.env.DEV ? endSession : undefined}
+      >
+        {runPage && !project ? <NotFound project /> : content}
+      </Workspace>
     )
   }
   return (

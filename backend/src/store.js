@@ -1,15 +1,17 @@
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
-import { promisify } from 'node:util'
-import { ApiError, check, projectFields } from './validation.js'
+import { randomBytes, randomUUID } from 'node:crypto'
+import {
+  digest,
+  publicUser,
+  missing,
+  stale,
+  duplicateEmail,
+  sessionLifetime,
+  passwordHash,
+  verifyUser,
+  checkSubmission,
+} from './domain.js'
+import { check, projectFields } from './validation.js'
 import { advance, conflict, finished, logEntry, manifest, newJob, summary } from './jobs.js'
-
-const derive = promisify(scrypt)
-const digest = (value) => createHash('sha256').update(value).digest('hex')
-const publicUser = ({ id, name, email }) => ({ id, name, email })
-const missing = () => {
-  throw new ApiError(404, 'NOT_FOUND', 'Resource not found.')
-}
-const stale = () => conflict('STALE_REVISION', 'Project revision changed.')
 
 function paginate(rows, { cursor, limit }, key) {
   const start = cursor === undefined ? 0 : rows.findIndex((row) => key(row) === cursor) + 1
@@ -80,13 +82,7 @@ export function createMemoryStore({ clock = Date.now } = {}) {
         conflict('KEY_REUSED', 'Key already used for a different revision.')
       return summary(previous)
     }
-    if (project.revision !== revision) stale()
-    if (project.platform !== 'web')
-      throw new ApiError(422, 'UNSUPPORTED_PLATFORM', 'Mobile generation is unavailable.')
-    if (original && (original.status !== 'failed' || original.id !== project.latestJobId))
-      conflict('NOT_RETRYABLE', 'Only the latest failed job can be retried.')
-    if (project.latestJobId && !finished(jobs.get(project.latestJobId)))
-      conflict('ACTIVE_JOB', 'A job is already active.')
+    checkSubmission(project, revision, original)
     const job = newJob(project, original?.id ?? null, timestamp())
     submissions.set(scope, job.id)
     logs.set(job.id, [])
@@ -95,16 +91,13 @@ export function createMemoryStore({ clock = Date.now } = {}) {
 
   return {
     async register({ name, email, password }) {
-      const salt = randomBytes(16)
-      const hash = await derive(password, salt, 32)
-      // Keep the uniqueness check and insert together after the asynchronous hash.
-      if (emails.has(email))
-        conflict('DUPLICATE_EMAIL', 'An account with that email already exists.')
+      const hash = await passwordHash(password)
+      if (emails.has(email)) duplicateEmail()
       const user = {
         id: randomUUID(),
         name,
         email,
-        passwordHash: salt.toString('hex') + ':' + hash.toString('hex'),
+        passwordHash: hash,
         createdAt: timestamp(),
       }
       users.set(user.id, user)
@@ -113,13 +106,11 @@ export function createMemoryStore({ clock = Date.now } = {}) {
     },
     async authenticate({ email, password }) {
       const user = users.get(emails.get(email))
-      const [salt, hash] = user?.passwordHash.split(':') ?? []
-      const actual = await derive(password, salt ? Buffer.from(salt, 'hex') : randomBytes(16), 32)
-      return user && timingSafeEqual(actual, Buffer.from(hash, 'hex')) ? publicUser(user) : null
+      return verifyUser(user, password)
     },
     createSession(userId) {
       const token = randomBytes(24).toString('base64url')
-      sessions.set(digest(token), { userId, expiresAt: clock() + 3600000 })
+      sessions.set(digest(token), { userId, expiresAt: clock() + sessionLifetime })
       return token
     },
     userForToken(token) {

@@ -4,13 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node src/server.js",
     "lint": "eslint . --max-warnings 0",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "test": "node --test"
+    "test": "node --test",
+    "db:check": "node checks/database.js",
+    "test:db": "node checks/persistence.js"
   },
   "dependencies": {
-    "express": "5.3.0"
+    "express": "5.3.0",
+    "mongoose": "9.13.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { pages } from '../routes.js'
 import { Brand, Icon } from '../components/UI.jsx'
 
 function Stack() {
@@ -113,7 +115,7 @@ const steps = [
   ],
 ]
 const sections = ['How it works', 'Platforms', 'Validation']
-export default function Landing({ go }) {
+export default function Home({ signedIn }) {
   const backToTop = () => window.scrollTo(0, 0)
   function jump(id) {
     const target = document.getElementById(id)
@@ -132,12 +134,20 @@ export default function Landing({ go }) {
           ))}
         </nav>
         <div className="actions">
-          <button className="plain" onClick={() => go('login')}>
-            Sign in
-          </button>
-          <button className="btn dark" onClick={() => go('register')}>
-            Get started <Icon name="upRight" size={17} />
-          </button>
+          {signedIn ? (
+            <Link className="btn dark" to={pages.dashboard.path}>
+              Dashboard <Icon name="upRight" size={17} />
+            </Link>
+          ) : (
+            <>
+              <Link className="plain" to={pages.login.path}>
+                Sign in
+              </Link>
+              <Link className="btn dark" to={pages.register.path}>
+                Sign up <Icon name="upRight" size={17} />
+              </Link>
+            </>
+          )}
         </div>
       </header>
       <main>
@@ -151,9 +161,9 @@ export default function Landing({ go }) {
               Describe your app in plain English and choose a web or mobile platform. Generation and
               testing are in development.
             </p>
-            <button className="btn primary" onClick={() => go('dashboard')}>
+            <Link className="btn primary" to={pages.dashboard.path}>
               Open workspace <Icon name="arrow" />
-            </button>
+            </Link>
           </div>
           <Workflow />
         </section>
@@ -192,9 +202,9 @@ export default function Landing({ go }) {
                 Build logs and test reports will show which checks passed, which failed and what
                 needs attention.
               </p>
-              <button className="btn dark" onClick={() => go('new')}>
+              <Link className="btn dark" to={pages.new.path}>
                 New project <Icon name="arrow" />
-              </button>
+              </Link>
             </div>
           </section>
         </div>
