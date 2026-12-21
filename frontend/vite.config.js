@@ -1,6 +1,7 @@
 import { json } from 'node:stream/consumers'
+import { URLSearchParams } from 'node:url'
 import { defineConfig } from 'vite'
-import { readSession } from './src/api.js'
+import { projectIdPattern, readProject, readProjectPage, readSession } from './src/api.js'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -77,23 +78,100 @@ async function proxyAuth(req, res) {
   res.writeHead(503).end()
 }
 
+function validProjectFields(input, edit) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const { revision, ...fields } = input
+  if (edit ? !Number.isSafeInteger(revision) || revision < 1 : revision !== undefined) return false
+  const keys = Object.keys(fields)
+  if (!keys.length || (!edit && keys.length !== 3)) return false
+  return keys.every((key) => {
+    const value = fields[key]
+    if (key === 'platform') return ['web', 'mobile'].includes(value)
+    if (key !== 'name' && key !== 'requirements') return false
+    return (
+      typeof value === 'string' &&
+      value.trim() &&
+      value.trim().length <= (key === 'name' ? 80 : 4000)
+    )
+  })
+}
+
+async function proxyProjects(req, res) {
+  const { method, url } = req
+  const collection = url === '/api/projects' || url.startsWith('/api/projects?')
+  const id = collection ? undefined : url.slice('/api/projects/'.length)
+  if (!collection && !projectIdPattern.test(id)) return res.writeHead(404).end()
+  const allowed = collection ? ['GET', 'POST'] : ['GET', 'PATCH', 'DELETE']
+  if (!allowed.includes(method)) return res.writeHead(405, { Allow: allowed.join(', ') }).end()
+  const list = collection && method === 'GET'
+  if (collection && !list && url !== '/api/projects') return res.writeHead(400).end()
+  const { host, origin, authorization } = req.headers
+  if (
+    host !== '127.0.0.1:5173' ||
+    ((method !== 'GET' || origin !== undefined) && origin !== 'http://' + host)
+  ) {
+    return res.writeHead(403).end()
+  }
+  if (!/^Bearer [a-zA-Z0-9_-]{32}$/.test(authorization)) return res.writeHead(401).end()
+  if (req.headers['transfer-encoding']) return res.writeHead(400).end()
+  const headers = { Authorization: authorization }
+  const length = Number(req.headers['content-length'] ?? 0)
+  let body
+  if (method === 'POST' || method === 'PATCH') {
+    if (req.headers['content-type'] !== 'application/json') return res.writeHead(415).end()
+    if (!Number.isInteger(length) || length <= 0) return res.writeHead(400).end()
+    if (length > 32768) return res.writeHead(413).end()
+    try {
+      const input = await json(req)
+      if (!validProjectFields(input, method === 'PATCH')) return res.writeHead(400).end()
+      body = JSON.stringify(input)
+      headers['Content-Type'] = 'application/json'
+    } catch {
+      return res.writeHead(400).end()
+    }
+  } else if (length !== 0) return res.writeHead(400).end()
+
+  const query = new URLSearchParams(list ? url.slice('/api/projects'.length) : '')
+  for (const [key, value] of query) {
+    if (
+      query.getAll(key).length !== 1 ||
+      !['cursor', 'limit'].includes(key) ||
+      (key === 'cursor' && (!value || value.length > 128)) ||
+      (key === 'limit' && !/^([1-9]\d?|100)$/.test(value))
+    )
+      return res.writeHead(400).end()
+  }
+  const path = '/api/projects' + (id ? '/' + id : '') + (query.size ? '?' + query : '')
+  const upstream = await globalThis.fetch(backend + path, {
+    method,
+    headers,
+    body,
+    redirect: 'error',
+    signal: globalThis.AbortSignal.timeout(10000),
+  })
+  if (upstream.status === 401 || (!list && [400, 404, 409, 413, 422].includes(upstream.status))) {
+    return res.writeHead(upstream.status).end()
+  }
+  if (method === 'DELETE') return res.writeHead(upstream.status === 204 ? 204 : 503).end()
+  const status = method === 'POST' ? 201 : 200
+  if (upstream.status !== status) return res.writeHead(503).end()
+  const result = (await upstream.json())?.data
+  const data = list ? readProjectPage(result) : readProject(result, id)
+  if (!data) return res.writeHead(503).end()
+  return res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data }))
+}
+
 export async function proxyApi(req, res, next) {
   if (!req.url.startsWith('/api/')) return next()
   res.setHeader('Cache-Control', 'no-store')
-  if (authPaths.includes(req.url)) {
-    try {
-      return await proxyAuth(req, res)
-    } catch {
-      return res.writeHead(503).end()
-    }
-  }
-  if (req.url !== '/api/health') return res.writeHead(404).end()
-  if (req.method !== 'GET') return res.writeHead(405, { Allow: 'GET' }).end()
-  if (req.headers['transfer-encoding'] || Number(req.headers['content-length'])) {
-    return res.writeHead(400).end()
-  }
-
   try {
+    if (authPaths.includes(req.url)) return await proxyAuth(req, res)
+    if (/^\/api\/projects(?:$|[/?])/.test(req.url)) return await proxyProjects(req, res)
+    if (req.url !== '/api/health') return res.writeHead(404).end()
+    if (req.method !== 'GET') return res.writeHead(405, { Allow: 'GET' }).end()
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'])) {
+      return res.writeHead(400).end()
+    }
     const upstream = await globalThis.fetch(backend + '/api/health', {
       redirect: 'error',
       signal: globalThis.AbortSignal.timeout(4000),

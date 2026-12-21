@@ -1,15 +1,24 @@
 # Platform REST contract for review
 
-**Phase 5.4 local API.** Express serves the operations below at `http://127.0.0.1:5000/api` using Atlas database `autocode_dev`. Offline tests use the in-memory store. Events and downloads remain proposals. See the [Postman and workspace checks](phase-05.md). The [model handoff](inference.md) and generated task APIs are separate contracts.
+**Phase 5.7 local API.** Express serves the operations below at `http://127.0.0.1:5000/api` using Atlas database `autocode_dev`. Offline tests use the in-memory store. Events and downloads remain proposals. See the [Postman and workspace checks](phase-05.md). The [model handoff](inference.md) and generated task APIs are separate contracts.
 
 ## Vite development routes
 
-The development proxy at `http://127.0.0.1:5173` sends fresh requests to the same paths on port 5000. It omits cookies, forwards authorization only for logout, rejects redirects, sets `Cache-Control: no-store` and keeps CORS disabled. All three POST routes require the exact local development host and origin. The proxy returns minimal responses without Express request IDs. The operations table below describes direct Express responses.
+The development proxy at `http://127.0.0.1:5173` sends fresh requests to the same paths on port 5000. It omits cookies, forwards authorization only for logout and project operations, rejects redirects, sets `Cache-Control: no-store` and keeps CORS disabled. All writes require the exact local development host and origin. The proxy returns minimal responses without Express request IDs. The operations table below describes direct Express responses.
 
 - GET `/api/health` takes no body. Expect 200 with `{"status":"ok"}` or 503. Health describes API availability at the last check. It does not ping MongoDB.
 - POST `/api/auth/register` requires the exact development origin, `application/json` and a declared body size up to 8 KiB. Send only name, email and password. The proxy discards the token and user details. Expect 201 with `{"created":true}`, 409 for an existing email, 400 for invalid input or 503 when the result cannot be confirmed. No automatic retries.
-- POST `/api/auth/login` accepts only email and password as JSON up to 8 KiB. Expect 200 with `data.user` containing id, email and name, plus `data.token`. Invalid credentials return 401. The token stays in React memory and expires within one hour.
-- POST `/api/auth/logout` accepts a bearer token in the Authorization header with no body. Expect 204 after revocation or 401 for an invalid or expired session. If the request fails, the app clears its local session and warns the user. No automatic session restoration or `/api/auth/me` request is enabled.
+- POST `/api/auth/login` accepts only email and password as JSON up to 8 KiB. Expect 200 with `data.user` containing id, email and name, plus `data.token`. Invalid credentials return 401. Development stores the public identity, token and original one-hour deadline in the tab's `sessionStorage`. Reloading restores a valid record before route checks and makes no additional login or `/api/auth/me` request. Express checks the token on protected requests.
+- POST `/api/auth/logout` accepts a bearer token in the Authorization header with no body. Expect 204 after revocation or 401 for an invalid or expired session. The app clears tab storage before sending logout and warns if revocation fails. Expiry and a protected request returning 401 also clear the tab's session.
+
+- GET `/api/projects` accepts a bearer token, no body and optional `cursor` and `limit`. The host must match the local frontend and any Origin header must match its origin. Express selects the owner from the session. The proxy returns 200 with `data.items` and `data.next_cursor`. Each item contains only `id`, `name`, `platform`, `status` and `createdAt`. Expect 401 for missing or expired authorization, 400 for malformed query fields and 503 for unavailable or invalid upstream data.
+
+- POST `/api/projects` accepts name, requirements and platform (`web` or `mobile`). Expect 201 with the created draft.
+- GET `/api/projects/:id` loads one owned project by UUID. Expect 200, or 404 when it is missing or inaccessible.
+- PATCH `/api/projects/:id` accepts at least one editable field plus a positive integer revision. Expect 200 with the revised record or 409 for a stale edit.
+- DELETE `/api/projects/:id` takes no body. The UI confirms before sending. Expect 204 or 409 for active work.
+
+All project operations require the current bearer token. Project writes with bodies use JSON up to 32 KiB. Creation, detail and edit responses include only the summary fields plus `requirements`, `updatedAt` and `revision`. A 401 returns the user to sign-in. The client never automatically repeats a write after a lost response.
 
 ## API conventions
 

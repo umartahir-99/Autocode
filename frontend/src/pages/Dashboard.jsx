@@ -27,11 +27,11 @@ function Stats({ projects }) {
   )
 }
 
-export default function Dashboard({ projects = [], loading = false }) {
+export default function Dashboard({ projects = [], loading = false, onRetry, summaryOnly }) {
   return (
     <>
       <ListHeading title="Dashboard" />
-      {!loading && <Stats projects={projects} />}
+      {!loading && !onRetry && <Stats projects={projects} />}
       <section className="panel list">
         <div className="bar">
           <h2>Recent projects</h2>
@@ -39,7 +39,13 @@ export default function Dashboard({ projects = [], loading = false }) {
             View all <Icon name="arrow" size={17} />
           </Link>
         </div>
-        <ProjectTable label="Recent projects" rows={projects.slice(0, 5)} loading={loading} />
+        <ProjectTable
+          label="Recent projects"
+          rows={projects.slice(0, 5)}
+          loading={loading}
+          onRetry={onRetry}
+          summaryOnly={summaryOnly}
+        />
       </section>
     </>
   )

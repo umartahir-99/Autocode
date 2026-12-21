@@ -1,0 +1,8 @@
+{
+  "INVALID_INPUT": "Check the requirements, platform and stack before trying again.",
+  "UNSUPPORTED_VERSION": "The specification version is unsupported. Check the inference configuration.",
+  "UNSUPPORTED_CAPABILITY": "The selected provider cannot handle these requirements or this platform.",
+  "INVALID_OUTPUT": "The application specification failed validation. Generation stopped.",
+  "TIMEOUT": "Specification analysis timed out. Try again later.",
+  "UNAVAILABLE": "Specification analysis is unavailable. Try again later."
+}

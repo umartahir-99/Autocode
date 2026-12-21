@@ -9,6 +9,9 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "test": "node --test",
+    "generate:sample": "node checks/generate.js",
+    "worker:check": "node checks/worker.js check",
+    "worker:verify": "node checks/worker.js verify",
     "db:check": "node checks/database.js",
     "test:db": "node checks/persistence.js"
   },

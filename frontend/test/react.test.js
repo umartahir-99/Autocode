@@ -7,8 +7,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { HashRouter, MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router-dom'
 import react from '@vitejs/plugin-react'
 import { build } from 'vite'
-import { pagePath } from '../src/routes.js'
+import { clearStoredSession, readStoredSession, signIn, storeSession } from '../src/api.js'
+import { pagePath, workspacePath } from '../src/routes.js'
 import { platforms } from '../src/projects.js'
+import messages from '../../shared/inference-errors.json' with { type: 'json' }
 
 const web = {
   id: '1',
@@ -44,12 +46,29 @@ const projects = [web, mobile, failed]
 const renderRouter = (Router, props) => renderToStaticMarkup(createElement(Router, props))
 const render = (Page, props) => renderRouter(MemoryRouter, { children: createElement(Page, props) })
 
-test('the production components render offline', async (t) => {
+test('login resumes only recognized workspace routes', () => {
+  for (const path of [
+    '/dashboard',
+    '/projects',
+    '/projects/1',
+    '/new',
+    '/progress/1',
+    '/result/2',
+  ]) {
+    assert.equal(workspacePath(path), path)
+  }
+  for (const path of [null, '/', '/login', '/register', '/missing', '//other', 'https://other']) {
+    assert.equal(workspacePath(path), null)
+  }
+})
+
+async function compileScreens(t, development = false) {
   const outDir = mkdtempSync(new URL('../node_modules/.screen-tests-', import.meta.url))
   t.after(() => rmSync(outDir, { recursive: true, force: true }))
 
   await build({
     configFile: false,
+    define: { 'import.meta.env.DEV': JSON.stringify(development) },
     plugins: [react()],
     logLevel: 'error',
     build: {
@@ -62,6 +81,7 @@ test('the production components render offline', async (t) => {
           Login: 'src/pages/Login.jsx',
           Register: 'src/pages/Register.jsx',
           NewProject: 'src/pages/NewProject.jsx',
+          Project: 'src/pages/Project.jsx',
           Dashboard: 'src/pages/Dashboard.jsx',
           Projects: 'src/pages/Projects.jsx',
           Progress: 'src/pages/Progress.jsx',
@@ -71,7 +91,91 @@ test('the production components render offline', async (t) => {
       },
     },
   })
-  const screens = (name) => import(pathToFileURL(outDir + '/' + name + '.mjs'))
+  return (name) => import(pathToFileURL(outDir + '/' + name + '.mjs'))
+}
+
+function mockTab(t) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')
+  const values = new Map()
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: (key) => values.delete(key),
+    },
+  })
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original)
+    else delete globalThis.sessionStorage
+  })
+  return values
+}
+
+const identity = { id: '1', name: 'Ada', email: 'ada@example.test' }
+const token = 't'.repeat(32)
+
+test('development reloads retain the protected route and the original login deadline', async (t) => {
+  const screens = await compileScreens(t, true)
+  const { default: App } = await screens('App')
+  const tab = mockTab(t)
+  const now = Date.now()
+  const clock = t.mock.method(Date, 'now', () => now)
+  const request = t.mock.method(globalThis, 'fetch', () =>
+    globalThis.Response.json({ data: { user: identity, token } }),
+  )
+  const session = await signIn({ email: identity.email, password: 'test only' })
+  storeSession({ ...session, password: 'private', user: { ...identity, passwordHash: 'private' } })
+  assert.deepEqual(JSON.parse([...tab.values()][0]), session)
+  const reload = (path) =>
+    renderRouter(MemoryRouter, { initialEntries: [path], children: createElement(App) })
+  clock.mock.mockImplementation(() => now + 3599000)
+  for (const path of ['/dashboard', '/projects', '/projects/1', '/new']) {
+    const html = reload(path)
+    assert.match(html, /Ada/)
+    assert.match(html, /Sign out/)
+    assert.doesNotMatch(html, /Sign in to AutoCode/)
+  }
+  assert.equal(readStoredSession().expiresAt, session.expiresAt)
+  assert.equal(request.mock.callCount(), 1)
+  clock.mock.mockImplementation(() => session.expiresAt)
+  assert.doesNotMatch(reload('/new'), /Ada|New project|Sign out/)
+  assert.equal(tab.size, 0)
+  clock.mock.mockImplementation(() => now)
+  storeSession(session)
+  clearStoredSession()
+  assert.doesNotMatch(reload('/projects'), /Ada|My projects|Sign out/)
+})
+
+test('invalid and inaccessible tab storage leave the app signed out', (t) => {
+  const tab = mockTab(t)
+  const session = { user: identity, token, expiresAt: Date.now() + 30000 }
+  storeSession(session)
+  const key = [...tab.keys()][0]
+  for (const invalid of [
+    '{',
+    'null',
+    JSON.stringify({ ...session, token: 'bad' }),
+    JSON.stringify({ ...session, expiresAt: 'never' }),
+    JSON.stringify({ ...session, expiresAt: Date.now() + 7200000 }),
+  ]) {
+    tab.set(key, invalid)
+    assert.equal(readStoredSession(), null)
+    assert.equal(tab.size, 0)
+  }
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    get() {
+      throw new Error('Storage blocked')
+    },
+  })
+  assert.doesNotThrow(() => storeSession(session))
+  assert.equal(readStoredSession(), null)
+  assert.doesNotThrow(clearStoredSession)
+})
+
+test('the production components render offline', async (t) => {
+  const screens = await compileScreens(t)
   const { default: App } = await screens('App')
   // Supply only the window fields HashRouter reads on the initial render.
   function renderHash(hash, props) {
@@ -84,11 +188,18 @@ test('the production components render offline', async (t) => {
   }
   const { default: Login } = await screens('Login')
   const { default: Register } = await screens('Register')
-  const { default: NewProject } = await screens('NewProject')
+  const { default: NewProject, ProjectForm } = await screens('NewProject')
+  const { default: Project } = await screens('Project')
   const { default: Dashboard } = await screens('Dashboard')
   const { default: Projects } = await screens('Projects')
   const { default: Progress } = await screens('Progress')
   const { default: Results } = await screens('Results')
+  await t.test('the offline preview ignores a development session', (t) => {
+    mockTab(t)
+    storeSession({ user: identity, token, expiresAt: Date.now() + 30000 })
+    assert.doesNotMatch(renderHash('#/dashboard'), /Ada|Sign out/)
+    assert.equal(readStoredSession().token, token)
+  })
   await t.test('landing offers a workspace without fabricated results', () => {
     const html = renderHash('')
     assert.match(html, /From requirements to/)
@@ -96,13 +207,14 @@ test('the production components render offline', async (t) => {
     assert.doesNotMatch(html, /Choose an example|List\.jsx|build passed|8\/8/i)
     assert.doesNotMatch(html, /<iframe|https?:\/\//)
   })
-  await t.test('all eight hash links open the expected screens and generate the same paths', () => {
+  await t.test('all nine hash links open the expected screens and generate the same paths', () => {
     for (const [page, id, path, heading] of [
       ['home', undefined, '/', 'From requirements to'],
       ['login', undefined, '/login', 'Sign in to AutoCode'],
       ['register', undefined, '/register', 'Create your account'],
       ['dashboard', undefined, '/dashboard', 'Dashboard'],
       ['projects', undefined, '/projects', 'My projects'],
+      ['project', '1', '/projects/1', 'Sprint board'],
       ['new', undefined, '/new', 'New project'],
       ['progress', '3', '/progress/3', 'Field notes'],
       ['result', '1', '/result/1', 'Sprint board'],
@@ -172,12 +284,12 @@ test('the production components render offline', async (t) => {
     assert.match(renderHash('#/result/1', { projects }), /href="#\/progress\/1"/)
   })
   await t.test('workspace navigation uses fragment links with one current page', () => {
-    for (const path of ['dashboard', 'projects', 'new']) {
+    for (const path of ['dashboard', 'projects', 'projects/1', 'new']) {
       const html = renderHash('#/' + path)
       assert.doesNotMatch(html, /api-status|Check API again/)
       for (const link of ['dashboard', 'projects', 'new']) {
         const anchor = html.match(new RegExp('<a [^>]*href="#/' + link + '"[^>]*>'))[0]
-        assert.equal(anchor.includes('aria-current="page"'), link === path)
+        assert.equal(anchor.includes('aria-current="page"'), link === path.split('/')[0])
       }
     }
   })
@@ -225,7 +337,7 @@ test('the production components render offline', async (t) => {
   await t.test('sign-in distinguishes session expiry and failed logout', () => {
     const login = (notice) => render(Login, { onSubmit: () => {}, notice })
     assert.match(login(), /current-password/)
-    assert.match(login(), /Refreshing this page signs you out/)
+    assert.match(login(), /Your session lasts up to one hour/)
     assert.doesNotMatch(login(), /disabled|Display name/)
     assert.match(login('expired'), /Your session expired/)
     assert.match(login('signed-out'), /You’re signed out/)
@@ -269,6 +381,45 @@ test('the production components render offline', async (t) => {
     assert.match(html, /type="submit"[^>]*>Create project/)
     assert.doesNotMatch(html, /Simulated outcome|sample requirements|Source example|notice|counter/)
   })
+  await t.test('create and edit share fields and only enable saving with a handler', () => {
+    const onSave = () => {}
+    const create = render(NewProject, { onSave })
+    assert.doesNotMatch(create, /disabled|currently unavailable/)
+    assert.match(create, /Create project/)
+    const project = { ...mobile, requirements: 'Read <notes>' }
+    const edit = render(ProjectForm, { project, onSave, onCancel: () => {} })
+    assert.match(edit, /value="Reading room"/)
+    assert.match(edit, /checked=""[^>]*\/><svg[^>]*.*React Native Mobile/)
+    assert.match(edit, /Read &lt;notes&gt;/)
+    assert.match(edit, /Cancel.*Save changes/)
+    assert.doesNotMatch(edit, /Create project|disabled/)
+  })
+  await t.test('project details distinguish loading, failure, missing and owned records', () => {
+    assert.match(render(Project, { loading: true }), /Loading project/)
+    assert.match(render(Project, { onRetry: () => {} }), /Try again/)
+    assert.match(render(Project), /Project unavailable/)
+    const project = {
+      ...web,
+      status: 'Draft',
+      requirements: '<script>private</script>',
+      updatedAt: '2026-12-16T12:00:00Z',
+    }
+    const html = render(Project, { project, onSave: () => {} })
+    assert.match(html, /Sprint board.*Edit project.*Draft.*MERN Web/)
+    assert.match(html, /&lt;script&gt;private&lt;\/script&gt;/)
+    assert.match(html, /Last updated/)
+    assert.doesNotMatch(html, /<script>|<progress|Generate app/)
+  })
+  await t.test('deletion requires a named confirmation and offers cancellation first', () => {
+    const html = render(Projects, { projects, remove: () => {} })
+    assert.match(html, /aria-label="Delete Sprint board"/)
+    assert.match(
+      html,
+      /<dialog[^>]*aria-labelledby="confirm-title"[^>]*aria-describedby="delete-warning"/,
+    )
+    assert.match(html, /permanently removes.*Cancel.*Delete project/)
+    assert.doesNotMatch(render(Projects, { projects }), /<dialog|aria-label="Delete /)
+  })
   await t.test('dashboard starts empty with zero counters and no artificial loading delay', () => {
     const html = renderHash('#/dashboard')
     assert.equal(html.match(/<strong>0<\/strong>/g)?.length, 4)
@@ -276,6 +427,30 @@ test('the production components render offline', async (t) => {
     assert.doesNotMatch(html, /Loading|<table/)
     assert.match(renderHash('#/projects'), /No projects yet/)
     assert.match(render(Projects, { loading: true }), /Loading projects/)
+  })
+  await t.test('loading and retry states never suggest an empty account', () => {
+    for (const Page of [Dashboard, Projects]) {
+      const loading = render(Page, { loading: true })
+      assert.match(loading, /Loading projects/)
+      const failed = render(Page, { onRetry: () => {} })
+      assert.match(failed, /role="alert".*Try again/)
+      assert.doesNotMatch(loading + failed, /No projects yet|class="stats"|<table/)
+    }
+  })
+  await t.test('owned summaries open project details and leave deletion to My projects', () => {
+    const draft = { ...web, status: 'Draft', createdAt: '2026-12-16T12:00:00Z' }
+    const props = { projects: [draft], summaryOnly: true }
+    for (const Page of [Dashboard, Projects]) {
+      const html = render(Page, props)
+      assert.match(html, /<th>Created<\/th>/)
+      assert.match(html, /Dec .*Draft/)
+      assert.match(html, /href="\/projects\/1"/)
+      assert.doesNotMatch(html, /Last run|Delete |#\/(progress|result)\//)
+    }
+    assert.match(render(Projects, props), /<option value="Draft">Draft/)
+    assert.match(render(Projects, { ...props, remove: () => {} }), /Delete Sprint board/)
+    assert.match(renderHash('#/projects/missing'), /Project unavailable/)
+    assert.match(render(Dashboard, props), /<strong>1<\/strong>/)
   })
   await t.test('dashboard totals come only from supplied projects', () => {
     const html = render(Dashboard, { projects })
@@ -326,6 +501,18 @@ test('the production components render offline', async (t) => {
     assert.doesNotMatch(html, /Retry/)
     assert.match(render(Progress, { project: failed, retry: () => {} }), /Retry/)
     assert.doesNotMatch(html, /View project results/)
+  })
+  await t.test('specification failures show safe alerts without provider diagnostics', () => {
+    for (const [code, message] of Object.entries(messages)) {
+      const error = { code, message: 'private details', request_id: 'private id' }
+      const html = render(Progress, { project: { ...failed, error } })
+      assert.ok(html.includes('role="alert">' + message))
+      assert.doesNotMatch(html, /private|View project results/)
+    }
+    const error = { code: 'other', message: 'private' }
+    const html = render(Progress, { project: { ...failed, error } })
+    assert.match(html, /role="alert">Generation stopped/)
+    assert.doesNotMatch(html, /private/)
   })
   await t.test('completed projects retain the four result tabs without invented data', () => {
     const html = render(Results, { project: web })

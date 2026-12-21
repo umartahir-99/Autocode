@@ -48,7 +48,7 @@ export default function Workspace({ title, user, signingOut, onSignOut, children
         <Brand />
         <nav aria-label="Workspace">
           {menu.map(({ path, icon, title }) => (
-            <NavLink key={path} to={path} end>
+            <NavLink key={path} to={path} end={path !== pages.projects.path}>
               <Icon name={icon} />
               {title}
             </NavLink>

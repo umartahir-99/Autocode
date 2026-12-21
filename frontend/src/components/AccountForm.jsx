@@ -8,7 +8,7 @@ const accessErrors = {
   unavailable: 'Sign-in is unavailable. Check the backend and try again.',
   invalid: 'Check your details and try again.',
   'missing-route': 'Restart the frontend dev server and reload this page to enable this form.',
-  unconfirmed: 'We couldn’t confirm registration. Check that the backend is running and try again.',
+  unconfirmed: 'We couldn’t confirm registration. Try signing in before registering again.',
 }
 
 export default function AccountForm({

@@ -2,6 +2,7 @@
   "name": "autocode",
   "private": true,
   "scripts": {
-    "dev": "npm --prefix frontend run dev"
+    "dev": "npm --prefix frontend run dev",
+    "test:integration": "node --test backend/checks/integration.js"
   }
 }

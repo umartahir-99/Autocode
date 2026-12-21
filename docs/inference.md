@@ -43,4 +43,16 @@ This draft uses a closed set of tokens. `User` and `Task` have implicit identifi
 | [invalid.extra.json](../shared/examples/invalid.extra.json) | Reject request | Unrecognized option |
 | [invalid.pair.json](../shared/examples/invalid.pair.json) | Accept request structurally | Reject mismatched stack and platform semantically |
 
-These are human-authored illustrative fixtures, with no prediction, build or runtime validation implied. A production validator and mock adapter belong to later phases.
+These are human-authored examples. They do not demonstrate model quality or a working generated application.
+
+## Phase 06 offline contract checks
+
+From the repository root with Node 22.15.1, run `node --test backend/test/inference.test.js`. The [eight tests](../backend/test/inference.test.js) need only Node and this checkout. They use the shared examples directly and check malformed variants in memory. No model, package install, network or database is required.
+
+The [adapter](../backend/src/inference.js) exposes `createInference({ provider: 'mock', timeoutMs: 5000 })`. Call the returned asynchronous function with a request. The result is `{ provider, response }`. The inner response follows the draft. Keep the outer provider label for future job provenance. Only mock is enabled. The timeout must be an integer between 1 and 60000 milliseconds. A timeout aborts the supplied signal and ends the wait even when the provider ignores cancellation.
+
+The mock trims surrounding whitespace and accepts only the exact web example text. Other web requests and React Native requests produce explicit unsupported errors. This protects against silently ignoring new requirements. Arbitrary prompt understanding remains Track A work.
+
+The [validator](../backend/src/specification.js) checks the closed draft profile using the shared definitions and explicit rules for fields, operations and screens. List order may vary. Call `requestError(input)` before `responseError(input, response)`. Each returns a failure code or null. The adapter replaces provider diagnostics with controlled errors. Offline request IDs are deterministic examples, unsuitable for tracing live calls.
+
+**Review with Track A** before freezing the contract. Check the nested output target, exact Task and User relationships, owner authorization, mobile representation and version handling. The draft schema permits warnings, but this implementation rejects nonempty warnings pending agreement on how to preserve every requirement. Record agreed changes with representative success and failure examples and rerun the tests. See the [Phase 06 report](phase-06.md).

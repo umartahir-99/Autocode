@@ -1,0 +1,67 @@
+[
+  {
+    "path": "README.md",
+    "size": 1489,
+    "checksum": "d8c01f50606f10a4f80ee5e250de8b051529458c03679f0fc5d57e389fdc5b42"
+  },
+  {
+    "path": "backend/app.js",
+    "size": 2832,
+    "checksum": "e1ff30f51563c14252a79c429da89f4e9c04013dca74bafa5cb3138327cb3aec"
+  },
+  {
+    "path": "backend/auth.js",
+    "size": 1356,
+    "checksum": "09f40d0ffa9cd6f21f743a62a6d06f6e6c8bc943c7e2d08e28a273f99ae7865d"
+  },
+  {
+    "path": "backend/models.js",
+    "size": 740,
+    "checksum": "0b2c10f3b08558e7bc34fa567be0fe84f335869b8c5a55f5883f4a68a9b0360d"
+  },
+  {
+    "path": "backend/package.json",
+    "size": 199,
+    "checksum": "92ea80565173782c0bc5cbccd41f973ce61648fe0cc28e9fe71a251dadfa3d67"
+  },
+  {
+    "path": "backend/task-checks.js",
+    "size": 2584,
+    "checksum": "627d7e2aa2865e78a971a38015ce7eb509e920ec742b7aa1f54090f50966fb7e"
+  },
+  {
+    "path": "backend/tasks.js",
+    "size": 1215,
+    "checksum": "de7a8e9c69e18f6ee1fd5a891c6cddc1146999addb94a810aeb2713cec463829"
+  },
+  {
+    "path": "frontend/index.html",
+    "size": 301,
+    "checksum": "ca4dc1610544431527591e59b2efe4b6d320b75ca22557193081c6b878f351dc"
+  },
+  {
+    "path": "frontend/package.json",
+    "size": 300,
+    "checksum": "037723a42b544377a6165c78133a51d3d53594d5d075587826c25162c68a09db"
+  },
+  {
+    "path": "frontend/src/Tasks.jsx",
+    "size": 3453,
+    "checksum": "d1d8b32448c147aa2dad60ba00b5d7b81e65a6d78add067789a7043b09acb2b3"
+  },
+  {
+    "path": "frontend/src/index.css",
+    "size": 1463,
+    "checksum": "a9f014b6d36373ea93c04ffc0ea06bb4bddac97c3b4edfdc7e800b6c92fa83c7"
+  },
+  {
+    "path": "frontend/src/main.jsx",
+    "size": 3690,
+    "checksum": "e59be9ac5b67b8da5a37c99fe55e5a4d99134716cd2946fdb66a2f8fee4831f0"
+  },
+  {
+    "path": "shared/contract.json",
+    "size": 2205,
+    "checksum": "d4f83912cb0a656051722b88fabbb2ea728db69d0050d244cd1687c685920f1c"
+  }
+]

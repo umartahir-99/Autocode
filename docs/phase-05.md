@@ -1,6 +1,6 @@
 # Phase 05 — Frontend and backend integration
 
-**PARTIAL** · 2026-12-15 · [Decisions D30–D35](decisions.md) · [Progress](progress.md)
+**PARTIAL** · 2026-12-16 · [Decisions D30–D44](decisions.md) · [Progress](progress.md)
 
 ## Step 5.1 — Local API for Postman
 
@@ -103,10 +103,10 @@ To roll back registration, remove the registration handler from the proxy and cl
 
 The user approved both development connections under [D33 and D34](decisions.md). The [Vite proxy](../frontend/vite.config.js) forwards these POST requests from `http://127.0.0.1:5173` to the same paths on `http://127.0.0.1:5000`. It checks the development origin, rejects redirects and omits cookies. CORS stays disabled.
 
-- **5.4a** sends email and password to `/api/auth/login`. On success the [client](../frontend/src/api.js) accepts the public identity and bearer token. [App.jsx](../frontend/src/App.jsx) holds the session in React memory. It starts a one-hour deadline at submission and rechecks on focus and visibility changes. A refresh forgets the local session. It does not revoke the server token.
+- **5.4a** sends email and password to `/api/auth/login`. On success the [client](../frontend/src/api.js) accepts the public identity and bearer token. The one-hour deadline starts at submission. [App.jsx](../frontend/src/App.jsx) rechecks it on focus and visibility changes. Under D43 a refresh preserves the original deadline.
 - **5.4b** sends the current bearer token to `/api/auth/logout` with no body. A 204 confirms revocation. A 401 means the session is no longer valid. The app also signs out locally on a network error and warns that the server session may remain active.
 
-[The shared account form](../frontend/src/components/AccountForm.jsx) handles pending requests, invalid credentials and connection errors. Registration now offers a sign-in button after confirmation. A successful sign-in opens the dashboard. The workspace header shows the account name and **Sign out**. The [home page](../frontend/src/pages/Home.jsx) offers a signed-in user a dashboard shortcut. Workspace routes remain public for now. No protected API calls or automatic session restoration were added.
+[The shared account form](../frontend/src/components/AccountForm.jsx) handles pending requests, invalid credentials and connection errors. Registration offers a sign-in button after confirmation. The workspace header shows the account name and **Sign out**. The [home page](../frontend/src/pages/Home.jsx) offers a signed-in user a dashboard shortcut.
 
 Renamed the registration tests to [auth.test.js](../frontend/test/auth.test.js) and expanded [React tests](../frontend/test/react.test.js). Updated the README, API contract, decisions and progress. No backend changes, new dependencies, CSS files or changes to AI.
 
@@ -126,7 +126,7 @@ Renamed the registration tests to [auth.test.js](../frontend/test/auth.test.js) 
 1. Leave the backend running. In the frontend terminal press Ctrl+C, then run `npm run dev` from the root. Open or reload [Sign in](http://127.0.0.1:5173/#/login).
 2. Enter your test email and an incorrect password of at least eight characters. Expect a generic error and an empty password field.
 3. Use the correct password. Confirm the dashboard shows the account name and **Sign out**. Check the header and keyboard navigation on desktop and mobile. Keep credentials and tokens private.
-4. Choose **Sign out**. Expect the sign-in form and confirmation. The logout response should be 204. Sign in again, refresh and confirm that the header returns to **Sign in**.
+4. Choose **Sign out**. Expect the sign-in form and confirmation. The logout response should be 204. Refresh and confirm that you stay signed out. Sign in again and verify that a refresh keeps your account visible.
 5. Optionally stop the backend while signed in and sign out. Confirm the warning and restart the backend. The previous server session can remain active until it expires.
 
 To roll back, remove the login and logout proxy entries, client functions and session controls, then restart Vite. Retain registration and health. Accounts stay in Atlas.
@@ -141,7 +141,50 @@ Frontend lint, formatting, all 42 tests and the offline build passed. Tests chec
 
 To review, open the links in the page map and use Back and Forward. Check the active navigation item and heading. Confirm that Dashboard shows recent projects and My projects includes filters. Progress and results require a supplied project. The file preview still supports navigation without accounts.
 
-## Acceptance checklist and remaining connections
+## Step 5.5 — Protected workspace routes
+
+Under D36, [App.jsx](../frontend/src/App.jsx) sends signed-out development visitors from workspace routes to sign-in and saves the requested pathname in router state. After successful sign-in, [Login.jsx](../frontend/src/pages/Login.jsx) checks that path against the known routes using [workspacePath](../frontend/src/routes.js). It resumes recognized workspace pages and sends unknown, public or external destinations to the dashboard. D43 restores a valid session before this route check.
+
+The existing one-hour expiry handler returns the user to sign-in with the current protected route. Manual logout still returns to sign-in without carrying the old destination. The file-based offline preview does not use the React route guard. No API calls, packages, backend changes, session persistence or AI work were added.
+
+### Verification
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| Protected workspace | Require login when the tab has no valid session | User confirmed route protection, login and logout. See D43 for the refresh correction |
+| Validated destinations | Accept known workspace routes and reject external or unknown paths | Passed automated route checks in step 5.6 |
+| Session expiry while on a workspace route | Return to login and keep the route for sign-in | Browser check pending |
+| Offline preview | Build and render without a session | Build and automated rendering passed in step 5.6 |
+
+To review manually, open `http://127.0.0.1:5173/#/projects` in a signed-out tab. Expect the login page. Sign in with your test account and expect My Projects. Refresh and confirm you stay on My Projects. Sign out, revisit the protected address and confirm you return to login. Open the [built offline preview](../frontend/dist/index.html) and confirm it remains available without login.
+
+## Step 5.6 — Dashboard and My projects
+
+Under D37, the development version of [App.jsx](../frontend/src/App.jsx) loads the signed-in user's project summaries when entering Dashboard or My projects. The [API client](../frontend/src/api.js) sends the current in-memory bearer token to GET `/api/projects` via the [Vite proxy](../frontend/vite.config.js). Express derives the owner from the session. The browser supplies no owner ID. The proxy forwards only the token and allowed pagination parameters, then returns the [summary fields](api-contract.md).
+
+The client follows each cursor before showing totals or enabling results. Dashboard shows up to five newest projects. My projects searches, filters and sorts the complete list. Drafts count toward the total, active stages appear as Running and successful projects appear as Completed. Live rows show the creation date and have no detail or deletion actions.
+
+The list shows a loading message, an empty state for a successful empty response, or **Try again** on failure. Failed pages never produce partial totals. A 401 clears the session and returns to login with the requested path. Navigating away or signing out cancels pending loads. The offline preview makes no project requests.
+
+### Verification
+
+| Check | Observed |
+| --- | --- |
+| Frontend | 49 tests passed, lint and formatting passed |
+| Backend | 19 tests passed, including pagination and ownership |
+| In-memory client, proxy and Express | Passed empty account, 21 projects over two pages, newest first, separate account isolation, failure, retry and one-hour expiry |
+| Offline build | Passed. The generated script contains no health, auth or project API paths |
+| Local Vite | Health returned 200. The existing process returned 404 on the new route. Fresh Vite middleware returned 401 without a token as expected |
+| Live lists with Atlas | User confirmed **No projects yet**. Populated lists and live recovery remain unverified |
+
+### Browser review
+
+1. Leave the running backend open. In the existing frontend terminal press Ctrl+C once, run `npm run dev` from the project root and wait for Vite.
+2. Open [Dashboard](http://127.0.0.1:5173/#/dashboard) and sign in. Expect your own totals and recent projects. An empty account should show zero counts and **No projects yet**.
+3. Choose **View all** to open [My projects](http://127.0.0.1:5173/#/projects). Check that GET `/api/projects` returns 200 in the Network tab. If records exist, try a name search, a status filter and oldest first. Keep tokens out of screenshots.
+4. To check recovery, stop the backend while signed in and switch lists. Expect **Try again**. Restart the backend with `npm --prefix backend run dev` from the root, wait for readiness and retry without refreshing.
+
+### Remaining connections and acceptance
 
 - [x] Step 5.1 starts the API locally, verifies HTTP behavior and releases the port.
 - [ ] Review the two responses in Postman.
@@ -150,13 +193,94 @@ To review, open the links in the page map and use Back and Forward. Check the ac
 - [x] Step 5.3 implements registration and verifies the flow in memory.
 - [x] The user verified live registration, account persistence and a hashed password in Atlas.
 - [x] Steps 5.4a and 5.4b implement sign-in, logout and in-memory expiry handling.
-- [ ] Review sign-in and logout against Atlas after restarting the frontend.
-- [ ] Step 5.5 covers protected workspace routes.
-- [ ] Steps 5.6–5.7 cover the dashboard and project list, create, read, update and delete operations. Job submission, status polling and downloads each require separate approval. No real AI connection is planned here.
-- [ ] Step 5.8 verifies integrated flows, loading states, expired sessions, unauthorized requests and API failures. Keep offline checks available without adding demo content.
+- [x] The user verified login to Dashboard and logout, then requested that refresh preserve sign-in.
+- [x] The user confirmed the D43 refresh fix.
+- [x] Step 5.5 implements development route protection and validates post-login destinations.
+- [x] Step 5.6 connects the read-only lists and verifies ownership, pagination and failure handling in memory.
+- [x] The user confirmed the empty state.
+- [ ] Review both live lists with a saved draft.
+- [x] Step 5.7 connects creation, details, editing and confirmed deletion and verifies the operations in memory.
+- [ ] Verify project operations against Atlas in the browser. Job submission, status polling and downloads remain separate decisions. No real AI connection is planned here.
+- [x] Step 5.8 verifies integrated flows, loading states, expired sessions, unauthorized requests and API failures in memory.
 
-## Proposed step 5.5 — Protected workspace routes
+## Step 5.7 — Project operations
 
-In development, require an active local session for the dashboard, new project, project list, progress and result screens. Return signed-out visitors to sign-in, then resume only a recognized internal destination. Keep the file preview available offline. This step would change the React router logic in App.jsx, related links, tests and docs. No new packages, network calls or session persistence are proposed. Test direct links, expiry, logout, refresh, Back and Forward and the offline preview. Removing the route checks would restore open development navigation.
+**IMPLEMENTED · LIVE REVIEW PENDING** · D38 approves the step. D39–D42 record approval for all four connections.
 
-**Awaiting user review and step 5.5 approval.**
+The shared form in [NewProject.jsx](../frontend/src/pages/NewProject.jsx) accepts an existing project's fields for editing, disables repeated submissions and keeps the user's text when a save fails. [Project.jsx](../frontend/src/pages/Project.jsx) provides loading, unavailable, retry, detail and editing states. [Projects.jsx](../frontend/src/pages/Projects.jsx) includes a named deletion confirmation with cancel, pending and error states. [App.css](../frontend/src/App.css) keeps the responsive styles together. No dependencies, database changes or job requests were added.
+
+### Implemented connections
+
+Each request goes from React at `http://127.0.0.1:5173` through the [Vite proxy](../frontend/vite.config.js) to the same path on Express at `http://127.0.0.1:5000`. Express checks ownership using the bearer session and stores changes in Atlas. The [client](../frontend/src/api.js) keeps the token in memory, omits cookies and rejects redirects. CORS stays disabled. The proxy drops private fields and upstream error bodies.
+
+[App.jsx](../frontend/src/App.jsx) opens the protected [detail route](../frontend/src/routes.js) after creation. Dashboard and My projects open the same page from the [project table](../frontend/src/components/ProjectTable.jsx). My projects stays active in the [sidebar](../frontend/src/components/Workspace.jsx) while viewing details. Successful edits use the revision returned by the server. A stale edit leaves the form text available to copy before reloading. Only a confirmed 204 removes a row. No request starts generation.
+
+| Decision | Operation | Data and expected outcome |
+| --- | --- | --- |
+| D39 | POST `/api/projects` | Send name, platform and requirements. Expect 201 with the saved draft. Check the list before repeating an unconfirmed save. |
+| D40 | GET `/api/projects/:id` | Open `#/projects/:id` and return the owner's project details, requirements and revision. Expect 404 for missing or inaccessible records. |
+| D41 | PATCH `/api/projects/:id` | Send editable fields with the revision. Expect 200 with the updated project or 409 if the revision changed. |
+| D42 | DELETE `/api/projects/:id` | Send only the ID in the path after confirmation. Expect 204 for permanent deletion of the project, jobs, files and logs, or 409 during active work. |
+
+Revert the new handlers, routes and proxy entries to restore the read-only lists. Reverting code cannot undo saved changes or recover deleted records.
+
+### Checks
+
+| Command or review | Expected | Observed |
+| --- | --- | --- |
+| Frontend `npm test -- --test-reporter=spec` | Render forms, detail states and confirmation, check allowed methods, request fields and response handling | PASS, 56 tests including [React checks](../frontend/test/react.test.js), [list tests](../frontend/test/project-list.test.js) and [project operations](../frontend/test/project-operations.test.js) |
+| Backend `npm test -- --test-reporter=spec` | Check ownership, valid changes, stale revisions and deletion in memory | PASS, 19 tests |
+| Frontend `npm run lint`, `npm run format:check`, `npm run build` | No lint or formatting issues and a working offline build | PASS |
+| In-memory Node check with the frontend client, Vite proxy and Express | Create, read, edit and delete a draft, check ownership, stale revision, offline failure and expiry | PASS. A second account could neither see nor change the draft. An offline delete left it intact. All four operations returned expiry after one hour |
+| Local Vite configuration | Reject unauthenticated detail requests with 401 | Fresh middleware passed. Existing frontend returned 404 and needs one restart |
+| Desktop, tablet, mobile, keyboard and live Atlas review | Verify editing, cancel, persistence and confirmed deletion of a disposable test project | NOT RUN, browser review stays with the user. No screenshots or live writes |
+
+### Browser review for step 5.7
+
+1. Leave the backend running. In the existing frontend terminal press Ctrl+C once and run `npm run dev` from the project root. Reload the page. If the backend is stopped, start it in a separate terminal with `npm --prefix backend run dev`.
+2. Open [New project](http://127.0.0.1:5173/#/new), sign in and create a disposable draft. Expect a 201 response and a detail page showing Draft, your platform and description.
+3. Use **Edit project** to change the name or description. Choose **Save changes** and expect a 200 response. Check the updated row in [My projects](http://127.0.0.1:5173/#/projects) and [Dashboard](http://127.0.0.1:5173/#/dashboard). Open the project from either page.
+4. Refresh the detail page and verify that the account, project and saved edits remain visible. To check stale edits, open the same project in two signed-in tabs, save changes in one and try to save older edits in the other. Expect a conflict and an option to load the latest version.
+5. In My projects choose the trash icon on the disposable draft. Cancel first and check the row remains. Confirm deletion only for the disposable draft. Expect 204, removal from both lists and an unavailable page at the old link.
+
+### D43 — Keep the current tab signed in on refresh
+
+The user confirmed saved data was available after signing in again. Reloading discarded the React session and triggered the route guard. The development app now restores the public identity, token and original expiry from `sessionStorage` before rendering protected routes. It stores no passwords, projects or unsaved inputs. Same-origin scripts can read the token, so this is limited to the local development app. If storage is blocked, the fallback lasts until reload.
+
+Sign-out clears the stored session before sending the logout request. Expiry and protected 401 responses also clear it. Express continues to authorize requests. No new API calls, packages, database changes or browser permissions are required.
+
+Frontend tests passed (59), including [React remount checks](../frontend/test/react.test.js) with a controlled clock, invalid and blocked storage, sign-out cleanup and offline isolation. Lint, formatting and the offline build passed. The built script contained no session storage access or live API paths. Browser review remains with the user.
+
+## Step 5.8 — Integrated testing and error handling
+
+**READY FOR REVIEW** · D44 covers verification of the approved authentication and project connections. The user reported that the refresh fix worked. The checks below used synthetic accounts in memory. No Chrome session, Atlas records, credentials, listening ports or generated applications were used by the integration suite.
+
+The [root script](../package.json) runs the [integration tests](../backend/checks/integration.js) with `npm run test:integration`. Run it from the AutoCode root with both packages installed. Only the network boundary is simulated. Each scenario runs the frontend client, Vite proxy, Express JSON parser, routing, authentication and a fresh memory store.
+
+| Scenario | Observed |
+| --- | --- |
+| Registration through returning to a saved draft | Invalid input, duplicate accounts and incorrect passwords were rejected. Creation, revision checking, logout, sign-in, persistence and deletion passed. |
+| Account isolation | The second account saw an empty list. Attempts to read, edit or delete the first account’s draft returned the missing-project result. The owner could still open it. |
+| One-hour deadline | A read passed one millisecond before expiry. All project operations and logout rejected the expired token at the deadline. |
+| Lost save response and outage | One draft existed after the response was lost. Offline reads failed, deletion was unconfirmed and sign-out reported that revocation was unconfirmed. Recovery restored the saved list. |
+| Lost registration response | A single registration followed by sign-in succeeded without a duplicate submission. |
+| Pagination and cancellation | All 21 summaries arrived newest first over two requests. A cancelled load sent no further requests. |
+
+### Findings and corrections
+
+The first run passed one of five scenarios. Four failed when the [client](../frontend/src/api.js) tried to use a cancellation signal that the caller omitted. React normally supplies one. List reads now accept either calling pattern. Health checks use the same request helper and retain the five-second timeout. The [account form](../frontend/src/components/AccountForm.jsx) advises signing in before repeating an unconfirmed registration. A sixth scenario covers this recovery path.
+
+| Checks | Expected | Result |
+| --- | --- | --- |
+| `npm run test:integration` | Six complete scenarios | PASS, 6 of 6 |
+| `npm --prefix frontend test` and `npm --prefix backend test` | All existing regression tests pass | PASS, 59 frontend and 20 backend |
+| `npm run lint` and `npm run format:check` in each package | No errors or formatting changes required | PASS |
+| `npm --prefix frontend run build` and inspection of built script | No development endpoint paths or session storage in the offline preview | PASS |
+| Additional one-time Node check using React handlers and a simulated document | Validate input, resume a protected route, keep changes after a failed save, reject a stale edit, reload, handle loading and navigation, retry, cancel and confirm deletion, expire, sign in again and sign out offline | PASS. This check ran separately from the six saved scenarios. |
+| Real browser layout, keyboard, Postman and live Atlas tests in this step | Manual review | NOT RUN by the assistant. No live services were stopped. |
+
+### Review and remaining scope
+
+To review recovery manually, use a disposable draft. Edit it in two separately signed-in tabs. Save in one, then save the older version in the other. Check that the second form keeps your text and offers **Load latest version**. Copy any edits you want to keep before reloading. To check an outage, stop the backend from its terminal, switch to My projects and expect **Try again**. Restart the backend from the root with `npm --prefix backend run dev` and retry without refreshing.
+
+Phase 05 remains open for the job submission and progress review. Propose each connection separately and agree on how jobs will progress before enabling them. A draft stays a draft until a generation workflow is available. Downloads, generated-code execution and AI integration remain outside this step.

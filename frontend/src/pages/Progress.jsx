@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom'
 import { Icon, ProjectHeading, RunLog, Status, StatusIcon } from '../components/UI.jsx'
 import { pagePath } from '../routes.js'
+import messages from '../../../shared/inference-errors.json'
+
+function failureMessage(error) {
+  const code = typeof error === 'string' ? error : error.code
+  if (typeof code === 'string' && Object.hasOwn(messages, code)) return messages[code]
+  return typeof error === 'string' ? error : 'Generation stopped. Check the run log.'
+}
 
 export default function Progress({ project, retry }) {
   const { status, steps = [], logs, error } = project
@@ -40,7 +47,7 @@ export default function Progress({ project, retry }) {
         </details>
         {error && (
           <p className="error" role="alert">
-            {error}
+            {failureMessage(error)}
           </p>
         )}
         {status === 'Failed' && retry && (

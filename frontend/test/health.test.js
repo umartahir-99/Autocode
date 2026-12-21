@@ -57,7 +57,7 @@ test('the development proxy rejects other API requests before forwarding', async
   assert.ok((await proxy('GET', '/')).skipped)
   assert.equal((await proxy('POST', path)).status, 405)
   assert.equal((await proxy('GET', path + '?test=1')).status, 404)
-  assert.equal((await proxy('GET', '/api/projects')).status, 404)
+  assert.equal((await proxy('GET', '/api/projects/other')).status, 404)
   assert.equal((await proxy('GET', path, { 'content-length': '1' })).status, 400)
   assert.equal((await proxy('GET', path, { 'transfer-encoding': 'chunked' })).status, 400)
   assert.equal(request.mock.callCount(), 0)

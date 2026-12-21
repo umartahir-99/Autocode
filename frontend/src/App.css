@@ -613,7 +613,7 @@ td:last-child .actions {
   text-align: left;
   overflow-wrap: anywhere;
 }
-.project-name:hover {
+a.project-name:hover {
   text-decoration: underline;
 }
 .status {
@@ -682,8 +682,28 @@ dialog::backdrop {
 dialog p {
   margin: 16px 0 24px;
 }
-dialog .actions {
+dialog .actions,
+.project-actions {
   justify-content: end;
+  flex-wrap: wrap;
+}
+.project-actions .btn:only-child {
+  width: 100%;
+}
+.project-title,
+.project-details .actions {
+  flex-wrap: wrap;
+}
+.project-title {
+  margin-top: 8px;
+}
+.project-details h2 + p {
+  white-space: pre-wrap;
+  margin-top: -12px;
+}
+.status.Draft {
+  background: var(--fog);
+  color: var(--ink);
 }
 .narrow {
   max-width: 760px;
@@ -1081,7 +1101,7 @@ progress {
     grid-row: 1;
     justify-self: end;
   }
-  td:last-child {
+  td:nth-child(5) {
     grid-column: 2;
     grid-row: 2/4;
   }

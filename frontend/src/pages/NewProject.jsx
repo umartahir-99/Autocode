@@ -1,27 +1,63 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Field, Icon, showErrors } from '../components/UI.jsx'
 import { platforms, validateProject } from '../projects.js'
 
-export default function NewProject({ start }) {
-  const [values, setValues] = useState({
-    name: '',
-    requirements: '',
-    platform: platforms[0],
-  })
-  const [errors, setErrors] = useState({})
-  function change(key, value) {
-    setValues((prev) => ({ ...prev, [key]: value }))
-  }
-  function submit(e) {
-    e.preventDefault()
-    if (!start) return
-    if (showErrors(validateProject(values), setErrors)) return
-    start({ ...values, name: values.name.trim(), requirements: values.requirements.trim() })
-  }
+export default function NewProject({ onSave, onSaved }) {
   return (
     <div className="narrow">
       <h1 tabIndex={-1}>New project</h1>
-      <form className="panel form" noValidate onSubmit={submit}>
+      <ProjectForm onSave={onSave} onSaved={onSaved} />
+    </div>
+  )
+}
+
+export function ProjectForm({ project, onSave, onSaved, onCancel, onReload }) {
+  const [values, setValues] = useState({
+    name: project?.name ?? '',
+    requirements: project?.requirements ?? '',
+    platform: project?.platform ?? platforms[0],
+  })
+  const [errors, setErrors] = useState({})
+  const [status, setStatus] = useState('')
+  const request = useRef(null)
+  useEffect(() => () => request.current?.abort(), [])
+  const busy = status === 'pending'
+  const blocked = status === 'conflict' || status === 'missing'
+  const messages = {
+    invalid: 'Check the project name, description and platform.',
+    missing: 'This project is no longer available.',
+    conflict: 'The project changed elsewhere. Copy your edits before loading the latest version.',
+    unavailable: project
+      ? 'We couldn’t confirm your changes. Check the saved project before trying again.'
+      : 'We couldn’t confirm creation. Check My projects before trying again to avoid a duplicate.',
+  }
+  function change(key, value) {
+    setValues((prev) => ({ ...prev, [key]: value }))
+    setErrors((prev) => ({ ...prev, [key]: undefined }))
+  }
+  async function submit(e) {
+    e.preventDefault()
+    if (!onSave || request.current || blocked) return
+    if (showErrors(validateProject(values), setErrors)) return
+    const controller = new window.AbortController()
+    request.current = controller
+    setStatus('pending')
+    const result = await onSave(
+      {
+        ...values,
+        name: values.name.trim(),
+        requirements: values.requirements.trim(),
+      },
+      controller.signal,
+    )
+    if (controller.signal.aborted) return
+    request.current = null
+    setStatus(result.error ?? '')
+    if (result.project) onSaved(result.project)
+  }
+  return (
+    <form className="panel form" noValidate onSubmit={submit} aria-busy={busy}>
+      <fieldset disabled={busy}>
         <Field
           id="name"
           label="Project name"
@@ -61,15 +97,31 @@ export default function NewProject({ start }) {
           onChange={(e) => change('requirements', e.target.value)}
           error={errors.requirements}
         />
-        <button type="submit" className="btn dark" disabled={!start}>
-          Create project <Icon name="arrow" size={18} />
+      </fieldset>
+      {messages[status] && (
+        <p className="error" role="alert">
+          {messages[status]}
+        </p>
+      )}
+      {status === 'conflict' && (
+        <button type="button" className="btn light" onClick={onReload}>
+          Load latest version
         </button>
-        {!start && (
-          <p role="status">
-            Project creation is currently unavailable. Changes here won’t be saved.
-          </p>
+      )}
+      <div className="actions project-actions">
+        {onCancel && (
+          <button type="button" className="btn light" disabled={busy} onClick={onCancel}>
+            Cancel
+          </button>
         )}
-      </form>
-    </div>
+        <button type="submit" className="btn dark" disabled={!onSave || busy || blocked}>
+          {busy ? 'Saving…' : project ? 'Save changes' : 'Create project'}{' '}
+          <Icon name="arrow" size={18} />
+        </button>
+      </div>
+      {!onSave && (
+        <p role="status">Project creation is currently unavailable. Changes here won’t be saved.</p>
+      )}
+    </form>
   )
 }

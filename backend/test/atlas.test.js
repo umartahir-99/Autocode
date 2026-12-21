@@ -43,6 +43,22 @@ test('Atlas configuration fixes the database, enforces TLS and rejects unsafe ov
     )
 })
 
+test('Atlas startup distinguishes TLS alerts without printing private driver details', () => {
+  const error = { name: 'MongooseServerSelectionError' }
+  assert.match(safeMessage(error), /Atlas is unreachable/)
+  const servers = new Map()
+  error.reason = { servers }
+  servers.set('first', { error: null })
+  servers.set('private-host', {
+    error: { message: 'private-message', cause: { code: 'ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR' } },
+  })
+  const message = safeMessage(error)
+  assert.match(message, /TLS handshake failed before login/)
+  assert.match(message, /IP Access List/)
+  assert.doesNotMatch(message, /private-host|private-message/)
+  assert.match(safeMessage({ code: 18 }), /rejected authentication/)
+})
+
 test('MongoDB updates filter by owner and revision and only send editable fields', async (t) => {
   const connection = mongoose.createConnection()
   t.after(() => connection.destroy())

@@ -11,7 +11,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 })
 
-function formatStart(value) {
+function formatDate(value) {
   const date = new Date(value)
   return value == null || Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date)
 }
@@ -28,13 +28,31 @@ export function ListHeading({ title }) {
   )
 }
 
-export function ProjectTable({ label, rows, loading, onDelete, clearFilters }) {
+export function ProjectTable({
+  label,
+  rows,
+  loading,
+  onRetry,
+  summaryOnly,
+  onDelete,
+  clearFilters,
+}) {
   if (loading)
     return (
       <div className="skeleton" role="status">
         Loading projects…
       </div>
     )
+  if (onRetry) {
+    return (
+      <div className="empty" role="alert">
+        <h2>Couldn’t load projects</h2>
+        <button className="btn light" onClick={onRetry}>
+          <Icon name="retry" size={16} /> Try again
+        </button>
+      </div>
+    )
+  }
   if (!rows.length) {
     return (
       <Empty title={clearFilters ? 'No matching projects' : 'No projects yet'}>
@@ -54,7 +72,7 @@ export function ProjectTable({ label, rows, loading, onDelete, clearFilters }) {
         <tr>
           <th>Project name</th>
           <th>Platform</th>
-          <th>Last run</th>
+          <th>{summaryOnly ? 'Created' : 'Last run'}</th>
           <th>Status</th>
           <th>
             <span className="sr-only">Actions</span>
@@ -63,8 +81,11 @@ export function ProjectTable({ label, rows, loading, onDelete, clearFilters }) {
       </thead>
       <tbody>
         {rows.map((p) => {
-          const { status, start } = p
-          const to = pagePath(status === 'Completed' ? 'result' : 'progress', p.id)
+          const { status } = p
+          const to = pagePath(
+            summaryOnly ? 'project' : status === 'Completed' ? 'result' : 'progress',
+            p.id,
+          )
           return (
             <tr key={p.id}>
               <td>
@@ -74,7 +95,7 @@ export function ProjectTable({ label, rows, loading, onDelete, clearFilters }) {
                 </Link>
               </td>
               <td>{p.platform === platforms[0] ? 'MERN Web' : 'React Native'}</td>
-              <td>{formatStart(start)}</td>
+              <td>{formatDate(summaryOnly ? p.createdAt : p.start)}</td>
               <td>
                 <Status status={status} />
               </td>

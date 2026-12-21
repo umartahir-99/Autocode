@@ -54,8 +54,17 @@ export function safeMessage(error) {
   if (error?.code === 11000) return 'A unique index conflicts with existing records.'
   if (['ENOTFOUND', 'ECONNREFUSED', 'ETIMEOUT', 'EAI_AGAIN', 'ESERVFAIL'].includes(error?.code))
     return 'Atlas DNS or network connection failed. Check the cluster hostname and network.'
-  if (error?.name === 'MongooseServerSelectionError')
+  if (error?.name === 'MongooseServerSelectionError') {
+    const servers = error.reason?.servers
+    if (servers instanceof Map) {
+      for (const server of servers.values()) {
+        if (server.error?.cause?.code === 'ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR') {
+          return 'Atlas TLS handshake failed before login. Check your current IP in the Atlas project IP Access List and verify the cluster is running.'
+        }
+      }
+    }
     return 'Atlas is unreachable. Check the cluster, current IP access and outbound network.'
+  }
   return 'Database operation failed. No connection details were logged.'
 }
 
